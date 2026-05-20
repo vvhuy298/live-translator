@@ -40,12 +40,12 @@ export default function Transcript({ utterances, speakerColorMap, speakerAliases
 
   return (
     <div
-      className="relative flex-1 overflow-y-auto p-4 bg-white/60 dark:bg-[#0b0d18]/60 backdrop-blur-md rounded-2xl border border-gray-200/50 dark:border-indigo-500/10 mt-2 shadow-sm"
+      className="lt-transcript"
       ref={ref}
       onScroll={handleScroll}
     >
       {!hasContent ? (
-        <div className="text-gray-300 dark:text-gray-700 text-center py-15 text-sm">
+        <div className="text-(--lt-text-faint) text-center py-15 text-sm">
           {selectedSessionId ? t("pressResume") : t("pressStart")}
         </div>
       ) : (
@@ -66,7 +66,7 @@ export default function Transcript({ utterances, speakerColorMap, speakerAliases
       {showJumpBtn && (
         <button
           onClick={jumpToBottom}
-          className="sticky bottom-2 left-full -translate-x-full flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-medium shadow-lg hover:bg-indigo-600 hover:scale-105 hover:shadow-xl active:scale-95 transition-all duration-150 cursor-pointer"
+          className="sticky bottom-2 left-full -translate-x-full lt-btn lt-btn-primary"
         >
           <ArrowDown size={14} strokeWidth={2.2} />
           {t("newMessages")}
@@ -118,17 +118,17 @@ const PartialUtterance = memo(function PartialUtterance({ data, speakerColorMap 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={blockRef} className={`speaker-${idx} p-3 mb-1.5 rounded-xl bg-gray-50/80 dark:bg-white/3 border-l-3 border-l-(--speaker-color,#444) opacity-85`}>
-      <div className="flex items-center gap-2 mb-1.5 text-xs">
-        <span className="font-bold text-(--speaker-color,#60a5fa)">{speaker}</span>
+    <div ref={blockRef} className={`speaker-${idx} lt-utterance lt-utterance-partial opacity-85`}>
+      <div className="lt-utterance-meta">
+        <span>{speaker}</span>
         {data.source && data.source !== "mic" && (
-          <span className="bg-gray-100/80 dark:bg-white/5 text-gray-400 dark:text-gray-600 px-2 py-px rounded-full text-[0.68rem] font-medium">
+          <span>
             {data.source.toUpperCase()}
           </span>
         )}
       </div>
-      <div ref={originalRef} className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-1" />
-      <div ref={translatedRef} className="text-sm text-(--speaker-color,#4ade80) leading-relaxed pl-3 border-l-2 border-l-(--speaker-color,#4ade80) mt-1" />
+      <div ref={originalRef} className="lt-utterance-original" />
+      <div ref={translatedRef} className="lt-utterance-translation" />
     </div>
   );
 }, (prev, next) =>

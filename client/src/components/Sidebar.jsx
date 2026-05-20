@@ -27,21 +27,21 @@ function SidebarItem({ session, isActive, isSelected, disabled, selectMode, chec
 
   return (
     <div
-      className={`px-3 py-2 rounded-xl transition-all duration-200 mb-0.5 border flex items-center gap-2 ${
+      className={`lt-session-item ${
         disabled
           ? "opacity-40 cursor-not-allowed"
           : "cursor-pointer"
       } ${
         isSelected
-          ? "bg-indigo-500/10 dark:bg-indigo-500/15 border-indigo-500/30 dark:border-indigo-500/20"
-          : `bg-transparent border-transparent ${!disabled ? "hover:bg-gray-100/60 dark:hover:bg-white/5" : ""}`
+          ? "lt-session-active"
+          : `${!disabled ? "lt-session-hover" : ""}`
       }`}
       onClick={disabled ? undefined : onClick}
     >
       {selectMode && (
         <input
           type="checkbox"
-          className="accent-indigo-500 w-3.5 h-3.5 shrink-0"
+          className="accent-(--lt-accent) w-3.5 h-3.5 shrink-0"
           checked={checked}
           onChange={(e) => { e.stopPropagation(); onToggleCheck(session.id); }}
           onClick={(e) => e.stopPropagation()}
@@ -52,14 +52,14 @@ function SidebarItem({ session, isActive, isSelected, disabled, selectMode, chec
           {isActive && (
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
           )}
-          <span className="font-medium text-sm text-gray-800 dark:text-gray-100">
+          <span className="font-medium text-sm text-(--lt-text)">
             {title}
           </span>
         </div>
-        <div className="flex items-center gap-1 mt-0.5 text-[0.7rem] text-gray-500 dark:text-gray-400">
+        <div className="flex items-center gap-1 mt-0.5 text-[0.7rem] text-(--lt-text-faint)">
           {meta.map((item, i) => (
             <span key={i} className="flex items-center gap-1">
-              {i > 0 && <span className="text-gray-300 dark:text-gray-600">·</span>}
+              {i > 0 && <span className="text-(--lt-text-faint)">·</span>}
               {item}
             </span>
           ))}
@@ -69,7 +69,7 @@ function SidebarItem({ session, isActive, isSelected, disabled, selectMode, chec
   );
 }
 
-export default function Sidebar() {
+export default function Sidebar({ onClose }) {
   const { dispatch } = useSocketActions();
   const { isListening, currentSessionId, selectedSessionId } = useSession();
   const { sessionListVersion } = useUI();
@@ -200,19 +200,19 @@ export default function Sidebar() {
 
   return (
     <div
-      className="flex flex-col shrink-0 border-r border-gray-200/50 dark:border-indigo-500/10 overflow-hidden"
+      className="lt-sidebar flex flex-col shrink-0 overflow-hidden"
       style={{
-        width: collapsed ? 40 : 256,
+        width: collapsed ? 40 : 220,
         paddingRight: collapsed ? 0 : 12,
-        marginRight: 12,
+        marginRight: 0,
         transition: "width 300ms cubic-bezier(0.4, 0, 0.2, 1), padding-right 300ms cubic-bezier(0.4, 0, 0.2, 1)",
       }}
     >
       {/* Header — matches Header.jsx (pb-3 border-b, no top padding) */}
-      <div className="flex items-center gap-2 pb-3 border-b border-gray-200/60 dark:border-indigo-500/10 px-1">
+      <div className="flex items-center gap-2 px-3 h-[52px] border-b border-(--lt-border)">
         <button
-          className="shrink-0 bg-transparent border-none cursor-pointer text-gray-400 dark:text-gray-600 hover:text-gray-600 dark:hover:text-gray-400 transition-all duration-200 p-1.5 rounded-lg hover:bg-gray-100/60 dark:hover:bg-white/5 hover:scale-110 active:scale-95"
-          onClick={() => setCollapsed(!collapsed)}
+          className="lt-header-btn shrink-0"
+          onClick={() => onClose ? onClose() : setCollapsed(!collapsed)}
           title={collapsed ? t("showSessions") : t("hideSessions")}
         >
           {collapsed ? (
@@ -222,7 +222,7 @@ export default function Sidebar() {
           )}
         </button>
         <span
-          className="font-semibold text-sm text-gray-700 dark:text-gray-300 whitespace-nowrap"
+          className="font-semibold text-sm text-(--lt-text-muted) whitespace-nowrap"
           style={{
             opacity: contentVisible ? 1 : 0,
             transition: "opacity 200ms ease",
@@ -243,16 +243,16 @@ export default function Sidebar() {
             transition: "opacity 150ms ease",
           }}
         >
-          <label className="flex items-center gap-1 text-gray-500 dark:text-gray-400 cursor-pointer">
+          <label className="flex items-center gap-1 text-(--lt-text-muted) cursor-pointer">
             <input
               type="checkbox"
-              className="accent-indigo-500 w-3.5 h-3.5"
+              className="accent-(--lt-accent) w-3.5 h-3.5"
               checked={checkedIds.size === sessions.length && sessions.length > 0}
               onChange={(e) => handleSelectAll(e.target.checked)}
             />
             {t("all")}
           </label>
-          <span className="text-cyan-500 font-medium text-[0.68rem]">
+          <span className="text-(--lt-accent) font-medium text-[0.68rem]">
             {checkedIds.size > 0 ? `${checkedIds.size}` : ""}
           </span>
           <button
@@ -264,7 +264,7 @@ export default function Sidebar() {
             {t("delete")}
           </button>
           <button
-            className="inline-flex items-center gap-1 bg-gray-100/80 dark:bg-white/5 text-gray-500 dark:text-gray-400 border border-gray-200/50 dark:border-indigo-500/10 px-2 py-1 rounded-lg cursor-pointer text-[0.68rem] transition-all hover:bg-gray-200/80 dark:hover:bg-white/10 active:scale-95"
+            className="inline-flex items-center gap-1 bg-(--lt-surface) text-(--lt-text-muted) border border-(--lt-border-subtle) px-2 py-1 rounded-md cursor-pointer text-[0.68rem] transition-all hover:bg-(--lt-surface-hover) active:scale-95"
             onClick={handleCancelSelect}
           >
             <X size={12} strokeWidth={2.2} aria-hidden="true" />

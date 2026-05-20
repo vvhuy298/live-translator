@@ -1,26 +1,62 @@
-import { Languages, Moon, Sun } from "lucide-react";
+import { Captions, Moon, PanelLeft, Settings, Sun } from "lucide-react";
 import StatusBar from "./StatusBar";
+import { useSocketActions, useTranscript, useUI } from "../context/SocketContext";
 import { useTheme } from "../hooks/useTheme";
 import { useI18n } from "../i18n/I18nContext";
 
-export default function Header() {
+export default function Header({ onOpenSettings, onToggleSidebar, sidebarOpen }) {
   const [theme, toggleTheme] = useTheme();
   const { t } = useI18n();
+  const { dispatch } = useSocketActions();
+  const { utterances, partialResults } = useTranscript();
+  const { overlayVisible, overlaySettings } = useUI();
 
   return (
-    <header className="flex justify-between items-center pb-3 border-b border-gray-200/60 dark:border-indigo-500/10">
-      <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-600/20 bg-red-600/10 text-red-600 dark:border-red-500/25 dark:bg-red-500/15 dark:text-red-400">
-          <Languages size={17} strokeWidth={2.1} />
+    <header className="lt-header">
+      {!sidebarOpen && (
+        <button className="lt-header-btn" onClick={onToggleSidebar} title={t("sessions")} aria-label={t("sessions")}>
+          <PanelLeft size={17} strokeWidth={2.1} />
+        </button>
+      )}
+
+      <h1 className="lt-brand">
+        <span className="lt-logo-icon">
+          <img src="/app-icon.svg" alt="" aria-hidden="true" />
         </span>
-        <span>
-          Live Translator
-        </span>
+        <span className="lt-brand-name">Live Translator</span>
       </h1>
-      <div className="flex items-center gap-2.5">
+
+      <div className="lt-header-spacer" />
+
+      <div className="lt-header-actions">
         <StatusBar />
         <button
-          className="bg-transparent border-none cursor-pointer p-2 rounded-xl transition-all duration-200 hover:bg-gray-100/80 dark:hover:bg-white/5 hover:shadow-sm leading-none text-gray-500 dark:text-gray-400"
+          className={`lt-header-btn${overlayVisible ? " lt-header-btn-active" : ""}`}
+          onClick={() => {
+            if (window.electronAPI?.toggleOverlay) {
+              window.electronAPI.toggleOverlay({
+                settings: overlaySettings,
+                utterances: utterances.slice(-overlaySettings.maxLines),
+                partials: partialResults,
+              });
+            }
+            dispatch({ type: "TOGGLE_OVERLAY" });
+          }}
+          title={t("overlay")}
+          aria-label={t("overlay")}
+        >
+          <Captions size={17} strokeWidth={2.1} />
+        </button>
+        <button
+          className="lt-header-btn"
+          onClick={onOpenSettings}
+          title={t("tabSettings")}
+          aria-label={t("tabSettings")}
+        >
+          <Settings size={17} strokeWidth={2.1} />
+        </button>
+        <button
+          className="lt-header-btn"
           onClick={toggleTheme}
           title={t("toggleTheme")}
           aria-label={t("toggleTheme")}

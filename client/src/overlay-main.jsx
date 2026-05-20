@@ -13,7 +13,7 @@ const DEFAULTS = {
   partialContent: "both",
   translatedFontSize: 1,
   translatedColor: "",
-  originalFontSize: 0.8,
+  originalFontSize: 0.95,
   originalColor: "",
 };
 

@@ -35,8 +35,6 @@ const SETTINGS_KEYS = [
   "ollamaBaseUrl",
   "ollamaModel",
   "libreTranslateUrl",
-  "defaultContext",
-  "defaultCustomContext",
 ];
 
 export const OVERLAY_KEYS = [
@@ -100,8 +98,6 @@ const DEFAULTS = {
   ollamaBaseUrl: "http://localhost:11434",
   ollamaModel: "llama3.2",
   libreTranslateUrl: "http://localhost:5000",
-  defaultContext: "none",
-  defaultCustomContext: "",
   overlay: {
     opacity: 0.8,
     scale: 1,
@@ -113,7 +109,7 @@ const DEFAULTS = {
     partialContent: "both",
     translatedFontSize: 1,
     translatedColor: "",
-    originalFontSize: 0.8,
+    originalFontSize: 0.95,
     originalColor: "",
   },
 };
@@ -288,9 +284,6 @@ export function sanitizeSettingsPatch(settings) {
       }
       case "languageHints":
         if (Array.isArray(value)) sanitized[key] = value.filter((v) => typeof v === "string").slice(0, 20);
-        break;
-      case "defaultCustomContext":
-        sanitized[key] = stringValue(value, 4000);
         break;
       default:
         sanitized[key] = stringValue(value);

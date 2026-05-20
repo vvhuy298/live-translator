@@ -93,13 +93,3 @@ export const OLLAMA_MODEL_OPTIONS = [
     en: "~8GB RAM · Slower · Very good",
     vi: "~8GB RAM · Chậm hơn · Rất tốt" },
 ];
-
-export const CONTEXT_PRESETS = [
-  { value: "none",          labelKey: "contextNone",          text: "" },
-  { value: "casual",        labelKey: "contextCasual",        text: "Context: casual everyday conversation, informal speech, colloquial expressions, slang." },
-  { value: "business",      labelKey: "contextBusiness",      text: "Context: business meeting, sales, marketing, finance, planning, strategy, corporate language." },
-  { value: "it",            labelKey: "contextIT",            text: "Context: technical software engineering discussion, code, architecture, debugging, API, commands." },
-  { value: "news",          labelKey: "contextNews",          text: "Context: news broadcast or podcast, formal speech, proper nouns, place names, current events." },
-  { value: "entertainment", labelKey: "contextEntertainment", text: "Context: entertainment content — movies, anime, TV shows, social media, pop culture, informal dialogue." },
-  { value: "custom",        labelKey: "contextCustom",        text: "" },
-];

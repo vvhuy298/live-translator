@@ -26,6 +26,18 @@ function output(command, args) {
   return execFileSync(command, args, { cwd: ROOT, encoding: "utf8" }).trim();
 }
 
+function outputAny(command, args) {
+  try {
+    return execFileSync(command, args, {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  } catch (err) {
+    return `${err.stdout || ""}${err.stderr || ""}`.trim();
+  }
+}
+
 function requirePath(file, label) {
   if (!fs.existsSync(file)) throw new Error(`${label} missing: ${path.relative(ROOT, file)}`);
   return file;
@@ -63,6 +75,22 @@ function findStaleNames(root, maxDepth = 4) {
   return matches;
 }
 
+function findCodeSignatureDirs(root, maxDepth = 8) {
+  const matches = [];
+  function walk(dir, depth) {
+    if (depth > maxDepth) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === "_CodeSignature") matches.push(path.relative(ROOT, fullPath));
+        else walk(fullPath, depth + 1);
+      }
+    }
+  }
+  walk(root, 0);
+  return matches;
+}
+
 try {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
 
@@ -95,7 +123,14 @@ try {
   const staleNames = findStaleNames(OUT_DIR);
   if (staleNames.length > 0) throw new Error(`Stale app name found in package:\n${staleNames.join("\n")}`);
 
-  run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", APP_DIR]);
+  const codeSignatureDirs = findCodeSignatureDirs(APP_DIR);
+  if (codeSignatureDirs.length > 0) {
+    throw new Error(`Unexpected macOS code signature resources found:\n${codeSignatureDirs.join("\n")}`);
+  }
+  const codeSignInfo = outputAny("codesign", ["-dv", "--verbose=4", APP_DIR]);
+  if (/TeamIdentifier=(?!not set)/.test(codeSignInfo)) {
+    throw new Error(`Unexpected signed TeamIdentifier:\n${codeSignInfo}`);
+  }
 
   console.log("PASS Electron mac package smoke");
   console.log("app.asar=true");
@@ -104,7 +139,8 @@ try {
   console.log(`bundleName=${name}`);
   console.log(`bundleId=${bundleId}`);
   console.log("iconHashMatch=true");
-  console.log("codesignVerify=true");
+  console.log("codeSignatureResources=false");
+  console.log("teamIdentifier=not-set");
 } finally {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   try {

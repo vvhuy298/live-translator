@@ -3,6 +3,8 @@ import net from "net";
 import os from "os";
 import path from "path";
 
+const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+
 function getFreePort() {
   return new Promise((resolve, reject) => {
     const probe = net.createServer();
@@ -37,7 +39,7 @@ Object.assign(process.env, {
   ELECTRON: "1",
   ELECTRON_USER_DATA: tempRoot,
   HOST: "127.0.0.1",
-  OPENAI_API_KEY: "sk-test-redacted",
+  OPENAI_API_KEY: "test-openai-key-redacted",
   TRANSCRIPTION_ENGINE: "openai-realtime-translate",
   OPENAI_REALTIME_TRANSLATE_MODEL: "gpt-realtime-translate",
   OPENAI_REALTIME_TRANSCRIPTION_MODEL: "gpt-realtime-whisper",
@@ -58,6 +60,9 @@ try {
   await serverModule.startServer(port);
   const baseUrl = `http://127.0.0.1:${port}`;
 
+  const meta = await fetch(`${baseUrl}/api/meta`, { cache: "no-store" }).then((res) => res.json());
+  results.push(check("meta exposes current app version", meta.name === pkg.name && meta.version === pkg.version));
+
   const settings = await fetch(`${baseUrl}/api/settings`, { cache: "no-store" }).then((res) => res.json());
   results.push(check(
     "settings masks OpenAI key",
@@ -66,8 +71,22 @@ try {
   results.push(check("env selects OpenAI realtime translate", settings.transcriptionEngine === "openai-realtime-translate"));
   results.push(check("env selects translate model", settings.openaiRealtimeModel === "gpt-realtime-translate"));
 
-  const openaiSession = realtimeTranslate.createSession({ apiKey: "sk-test-redacted", context: "ignored context" });
-  results.push(check("OpenAI realtime translate ignores context prompts", !("context" in openaiSession.config)));
+  const overlaySave = await fetch(`${baseUrl}/api/settings/overlay`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ opacity: 0.7, originalFontSize: 1.15, unsafeKey: "ignored" }),
+  });
+  const overlaySettings = await fetch(`${baseUrl}/api/settings/overlay`).then((res) => res.json());
+  results.push(check(
+    "overlay settings save whitelisted keys",
+    overlaySave.ok
+      && overlaySettings.opacity === 0.7
+      && overlaySettings.originalFontSize === 1.15
+      && !("unsafeKey" in overlaySettings),
+  ));
+
+  const openaiSession = realtimeTranslate.createSession({ apiKey: "test-openai-key-redacted", unsupportedOption: "ignored" });
+  results.push(check("OpenAI realtime translate keeps unsupported options out of session config", !("unsupportedOption" in openaiSession.config)));
 
   const testEndpoint = await fetch(`${baseUrl}/_test/emit`, {
     method: "POST",
@@ -110,6 +129,42 @@ try {
     "session title is trimmed and bounded",
     rename.ok && updated.title.length <= 120 && !updated.title.startsWith(" "),
   ));
+
+  const aliasSave = await fetch(`${baseUrl}/api/sessions/${firstId}/speakers/speaker_1`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ alias: "Player A" }),
+  });
+
+  historyModule.addUtterance(firstId, {
+    speaker: "speaker_1",
+    originalText: "テスト",
+    originalLanguage: "ja",
+    translatedText: "Kiểm tra",
+    translationLanguage: "vi",
+    source: "system",
+  });
+  const exported = await fetch(`${baseUrl}/api/sessions/${firstId}/export`);
+  const exportedText = await exported.text();
+  const sessionDetail = await fetch(`${baseUrl}/api/sessions/${firstId}`).then((res) => res.json());
+  results.push(check(
+    "session detail includes speaker alias and utterance",
+    aliasSave.ok
+      && sessionDetail.speakerAliases?.speaker_1 === "Player A"
+      && sessionDetail.utterances?.some((u) => u.original_text === "テスト"),
+  ));
+  results.push(check(
+    "session export returns markdown attachment",
+    exported.ok
+      && exported.headers.get("content-type")?.includes("text/markdown")
+      && /attachment; filename="session-\d+\.md"/.test(exported.headers.get("content-disposition") || "")
+      && exportedText.includes("テスト")
+      && exportedText.includes("Kiểm tra"),
+  ));
+
+  const deleteRes = await fetch(`${baseUrl}/api/sessions/${firstId}`, { method: "DELETE" });
+  const deletedDetail = await fetch(`${baseUrl}/api/sessions/${firstId}`);
+  results.push(check("session delete removes session", deleteRes.ok && deletedDetail.status === 404));
 } finally {
   if (stopServer) await stopServer();
   historyModule?.closeDb();

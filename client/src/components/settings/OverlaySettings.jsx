@@ -2,16 +2,16 @@ import { useSocketActions, useUI } from "../../context/SocketContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { saveOverlaySettings } from "../../utils/api";
 
-const labelCls = "block text-xs text-gray-400 dark:text-gray-600 mb-1.5 font-medium uppercase tracking-wider";
+const labelCls = "block text-xs text-(--lt-text-muted) mb-1.5 font-semibold uppercase tracking-wider";
 
 const toggleBtnCls = (active) =>
-  `border px-4 py-1.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer active:scale-95 ${
+  `border px-4 py-1.5 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer active:scale-95 ${
     active
-      ? "bg-indigo-500/15 dark:bg-indigo-500/20 text-indigo-600 dark:text-cyan-400 border-indigo-500/30"
-      : "bg-transparent text-gray-400 dark:text-gray-600 border-gray-200/50 dark:border-indigo-500/10 hover:text-gray-600 dark:hover:text-gray-400"
+      ? "bg-(--lt-accent-soft) text-(--lt-accent) border-(--lt-border)"
+      : "bg-transparent text-(--lt-text-muted) border-(--lt-border-subtle) hover:text-(--lt-text)"
   }`;
 
-const selectCls = "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 px-3 py-2 rounded-xl w-full text-sm outline-none transition-all duration-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 hover:border-indigo-400 dark:hover:border-indigo-400";
+const selectCls = "lt-select";
 
 const CONTENT_OPTIONS = [
   { value: "off", key: "overlayContentOff" },
@@ -48,7 +48,7 @@ export default function OverlaySettings() {
               type="range" min="0.1" max="1" step="0.05"
               value={s.opacity}
               onChange={(e) => update({ opacity: parseFloat(e.target.value) })}
-              className="w-full accent-indigo-500"
+              className="w-full accent-(--lt-accent)"
             />
           </div>
           <div>
@@ -59,7 +59,7 @@ export default function OverlaySettings() {
               type="range" min="0.7" max="1.8" step="0.05"
               value={s.scale}
               onChange={(e) => update({ scale: parseFloat(e.target.value) })}
-              className="w-full accent-indigo-500"
+              className="w-full accent-(--lt-accent)"
             />
           </div>
         </div>
@@ -74,7 +74,7 @@ export default function OverlaySettings() {
               type="range" min="1" max="15" step="1"
               value={s.maxLines}
               onChange={(e) => update({ maxLines: parseInt(e.target.value) })}
-              className="w-full accent-indigo-500"
+              className="w-full accent-(--lt-accent)"
             />
           </div>
           <div>
@@ -126,7 +126,7 @@ export default function OverlaySettings() {
         </div>
 
         {/* Divider */}
-        <div className="border-t border-gray-200/50 dark:border-indigo-500/10" />
+        <div className="border-t border-(--lt-border-subtle)" />
 
         {/* Display modes */}
         <div className="grid grid-cols-2 gap-4">
@@ -157,11 +157,11 @@ export default function OverlaySettings() {
         </div>
 
         {/* Divider */}
-        <div className="border-t border-gray-200/50 dark:border-indigo-500/10" />
+        <div className="border-t border-(--lt-border-subtle)" />
 
         {/* Translated text style */}
         <div>
-          <label className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">{t("overlayTranslatedStyle")}</label>
+          <label className="text-xs text-(--lt-text-muted) font-medium uppercase tracking-wider">{t("overlayTranslatedStyle")}</label>
           <div className="grid grid-cols-2 gap-4 mt-2">
             <div>
               <label className={labelCls}>
@@ -171,7 +171,7 @@ export default function OverlaySettings() {
                 type="range" min="0.5" max="2" step="0.05"
                 value={s.translatedFontSize}
                 onChange={(e) => update({ translatedFontSize: parseFloat(e.target.value) })}
-                className="w-full accent-indigo-500"
+                className="w-full accent-(--lt-accent)"
               />
             </div>
             <div>
@@ -181,7 +181,7 @@ export default function OverlaySettings() {
                   type="color"
                   value={s.translatedColor || defaultColor}
                   onChange={(e) => update({ translatedColor: e.target.value })}
-                  className="w-8 h-8 rounded-lg border border-gray-200/50 dark:border-indigo-500/10 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-md border border-(--lt-border-subtle) cursor-pointer bg-transparent"
                 />
                 <button
                   className={toggleBtnCls(!s.translatedColor)}
@@ -196,7 +196,7 @@ export default function OverlaySettings() {
 
         {/* Original text style */}
         <div>
-          <label className="text-xs text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider">{t("overlayOriginalStyle")}</label>
+          <label className="text-xs text-(--lt-text-muted) font-medium uppercase tracking-wider">{t("overlayOriginalStyle")}</label>
           <div className="grid grid-cols-2 gap-4 mt-2">
             <div>
               <label className={labelCls}>
@@ -206,7 +206,7 @@ export default function OverlaySettings() {
                 type="range" min="0.5" max="2" step="0.05"
                 value={s.originalFontSize}
                 onChange={(e) => update({ originalFontSize: parseFloat(e.target.value) })}
-                className="w-full accent-indigo-500"
+                className="w-full accent-(--lt-accent)"
               />
             </div>
             <div>
@@ -216,7 +216,7 @@ export default function OverlaySettings() {
                   type="color"
                   value={s.originalColor || autoMuted}
                   onChange={(e) => update({ originalColor: e.target.value })}
-                  className="w-8 h-8 rounded-lg border border-gray-200/50 dark:border-indigo-500/10 cursor-pointer bg-transparent"
+                  className="w-8 h-8 rounded-md border border-(--lt-border-subtle) cursor-pointer bg-transparent"
                 />
                 <button
                   className={toggleBtnCls(!s.originalColor)}

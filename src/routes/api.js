@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createRequire } from "module";
 import { existsSync, unlinkSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
@@ -7,6 +8,8 @@ import { loadSettings, saveSettings, sanitizeOverlaySettings, sanitizeSettingsPa
 import { createLogger } from "../logger.js";
 import { ErrorCodes, apiError } from "../errors.js";
 const log = createLogger("api");
+const require = createRequire(import.meta.url);
+const pkg = require("../../package.json");
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
@@ -120,6 +123,10 @@ const router = Router();
 router.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
+});
+
+router.get("/meta", (_req, res) => {
+  res.json({ name: pkg.name, version: pkg.version });
 });
 
 // Validate :id param is a positive integer
@@ -326,13 +333,6 @@ router.patch("/sessions/:id", async (req, res) => {
   const title = boundedString(req.body?.title, 120);
   if (!title) return apiError(res, 400, ErrorCodes.INVALID_INPUT, "title is required");
   renameSession(req.params.id, title);
-  res.json({ ok: true });
-});
-
-router.patch("/sessions/:id/context", async (req, res) => {
-  const { updateSessionContext } = await lazyHistory();
-  const context = boundedString(req.body?.context, 2000);
-  updateSessionContext(req.params.id, context ?? null);
   res.json({ ok: true });
 });
 

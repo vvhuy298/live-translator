@@ -19,14 +19,6 @@ export async function deleteSession(id) {
   return res.json();
 }
 
-export async function updateSessionContext(id, context) {
-  return fetch(`${API}/sessions/${id}/context`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ context }),
-  });
-}
-
 export async function renameSession(id, title) {
   return fetch(`${API}/sessions/${id}`, {
     method: "PATCH",
@@ -76,6 +68,19 @@ export async function fetchDevices() {
   return res.json();
 }
 
-export function getExportUrl(id) {
-  return `${API}/sessions/${id}/export`;
+export async function downloadSessionExport(id) {
+  const res = await fetch(`${API}/sessions/${id}/export`, NO_CACHE);
+  if (!res.ok) throw new Error(`Export failed: ${res.status}`);
+  const blob = await res.blob();
+  const disposition = res.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="([^"]+)"/);
+  const filename = match?.[1] || `session-${id}.md`;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -28,7 +28,6 @@ body:
         - Settings
         - History/export
         - Electron build/release
-        - Optional engines
         - Documentation
     validations:
       required: true

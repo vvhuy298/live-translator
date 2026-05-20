@@ -13,24 +13,24 @@ function Utterance({ data, speakerColorMap, speakerName }) {
   const translation = data.translatedText || data.translated_text;
 
   return (
-    <div className={`speaker-${idx} p-3 mb-1.5 rounded-xl bg-gray-50/80 dark:bg-white/3 border-l-3 border-l-(--speaker-color,#444) transition-all duration-200 hover:bg-gray-100/80 dark:hover:bg-white/6 shadow-sm hover:shadow-md`}>
-      <div className="flex items-center gap-2 mb-1.5 text-xs">
-        <span className="font-bold text-(--speaker-color,#60a5fa)">{speaker}</span>
+    <div className={`speaker-${idx} lt-utterance`}>
+      <div className="lt-utterance-meta">
+        <span>{speaker}</span>
         {lang && (
-          <span className="bg-gray-100/80 dark:bg-white/5 text-gray-500 dark:text-gray-500 px-2 py-px rounded-full text-[0.68rem] font-medium">
+          <span>
             {lang}
           </span>
         )}
         {source && source !== "mic" && (
-          <span className="bg-gray-100/80 dark:bg-white/5 text-gray-400 dark:text-gray-600 px-2 py-px rounded-full text-[0.68rem] font-medium">
+          <span>
             {source.toUpperCase()}
           </span>
         )}
-        <span className="ml-auto text-gray-300 dark:text-gray-700 text-[0.7rem] tabular-nums">{time}</span>
+        <span className="ml-auto tabular-nums">{time}</span>
       </div>
-      <div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed mb-1">{original}</div>
+      <div className="lt-utterance-original">{original}</div>
       {translation && (
-        <div className="text-sm text-(--speaker-color,#4ade80) opacity-85 leading-relaxed pl-3 border-l-2 border-l-(--speaker-color,#4ade80) mt-1">
+        <div className="lt-utterance-translation">
           {translation}
         </div>
       )}

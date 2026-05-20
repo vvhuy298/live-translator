@@ -3,14 +3,14 @@ import { ArrowRight } from "lucide-react";
 import { useSocketActions, useSession, useTranscript } from "../../context/SocketContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { setSpeakerAlias } from "../../utils/api";
-import { SOURCE_LABELS_FULL, LANG_LABELS_FULL, CONTEXT_PRESETS } from "../../utils/constants";
+import { SOURCE_LABELS_FULL, LANG_LABELS_FULL } from "../../utils/constants";
 import { PromptDialog } from "../Modal";
 import SpeakerList from "../history/SpeakerList";
 import Controls from "./Controls";
 import Transcript from "./Transcript";
 
-const lbl = "text-[10px] text-gray-400 dark:text-gray-600 uppercase tracking-wider font-medium whitespace-nowrap";
-const val = "text-xs text-gray-700 dark:text-gray-300";
+const lbl = "lt-control-label";
+const val = "text-xs text-(--lt-text-muted)";
 
 export default function LiveTab() {
   const { dispatch } = useSocketActions();
@@ -37,58 +37,44 @@ export default function LiveTab() {
     });
     const utts = d.utterances || [];
     const speakers = [...new Set(utts.map((u) => u.speaker).filter(Boolean))];
-    const contextPreset = d.context
-      ? CONTEXT_PRESETS.find((p) => p.value !== "custom" && p.text === d.context)
-      : null;
-    const contextLabel = contextPreset
-      ? t(contextPreset.labelKey)
-      : d.context
-        ? d.context.length > 50 ? d.context.slice(0, 50) + "…" : d.context
-        : null;
-
     // Handle "both" sources with potentially different targets: "vi,en"
     const targetStr = d.target_language?.includes(",")
       ? d.target_language.split(",").map((l) => LANG_LABELS_FULL[l] || l).join(" / ")
       : (LANG_LABELS_FULL[d.target_language] || d.target_language);
     const sourceStr = SOURCE_LABELS_FULL[d.audio_source] || d.audio_source;
 
-    return { dateStr, duration, sourceStr, targetStr, contextLabel, uttCount: utts.length, speakers, aliases: d.speakerAliases || {} };
+    return { dateStr, duration, sourceStr, targetStr, uttCount: utts.length, speakers, aliases: d.speakerAliases || {} };
   }, [selectedSessionData, isListening, t]);
 
   return (
     <>
       <Controls />
       {sessionInfo && (
-        <div className="bg-white/60 dark:bg-white/3 backdrop-blur-md border border-gray-200/50 dark:border-indigo-500/10 rounded-2xl mt-2 px-4 py-3">
+        <div className="lt-session-summary">
 
           {/* Metadata grid */}
           <div className="grid gap-x-4 gap-y-1.5" style={{ gridTemplateColumns: "auto 1fr" }}>
             <span className={lbl}>{t("started")}</span>
-            <span className={val}>{sessionInfo.dateStr} <span className="text-gray-400 dark:text-gray-600 mx-1">·</span> {sessionInfo.duration}</span>
+            <span className={val}>{sessionInfo.dateStr} <span className="text-(--lt-text-faint) mx-1">·</span> {sessionInfo.duration}</span>
 
             <span className={lbl}>{t("source")}</span>
             <span className={`${val} inline-flex items-center gap-1`}>
               {sessionInfo.sourceStr}
-              <ArrowRight size={13} strokeWidth={2.2} className="text-gray-400 dark:text-gray-600" />
+              <ArrowRight size={13} strokeWidth={2.2} className="text-(--lt-text-faint)" />
               {sessionInfo.targetStr}
             </span>
-
-            {sessionInfo.contextLabel && <>
-              <span className={lbl}>{t("context")}</span>
-              <span className={val}>{sessionInfo.contextLabel}</span>
-            </>}
 
             <span className={lbl}>{t("utterances")}</span>
             <span className={val}>
               {sessionInfo.uttCount}
               {sessionInfo.speakers.length > 0 &&
-                <span className="text-gray-400 dark:text-gray-600"> · {sessionInfo.speakers.length} {t("speakers")}</span>}
+                <span className="text-(--lt-text-faint)"> · {sessionInfo.speakers.length} {t("speakers")}</span>}
             </span>
           </div>
 
           {/* Speakers — horizontal */}
           {sessionInfo.speakers.length > 0 && (
-            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2.5 pt-2.5 border-t border-gray-100/60 dark:border-indigo-500/10">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2.5 pt-2.5 border-t border-(--lt-border-subtle)">
               <SpeakerList
                 speakers={sessionInfo.speakers}
                 aliases={sessionInfo.aliases}

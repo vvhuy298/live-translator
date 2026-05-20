@@ -68,6 +68,14 @@ export default function useDraggable(defaultPosition = { x: 100, y: 100 }) {
     }
   }, [isDragging, position]);
 
+  // Clamp restored positions too; saved coordinates can be stale after display/app size changes.
+  useEffect(() => {
+    const el = dragRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setPosition((prev) => clamp(prev, rect));
+  }, []);
+
   // Keep overlay in viewport on resize
   useEffect(() => {
     const handleResize = () => {

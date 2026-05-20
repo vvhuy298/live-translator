@@ -1,15 +1,15 @@
-import { useState, useEffect, useRef, useCallback, memo } from "react";
+import { useState, useEffect, useCallback, memo } from "react";
 import { ArrowRight, CirclePause, CirclePlay, CircleStop, Download, PenLine, Plus, Trash2 } from "lucide-react";
 import { useSocketActions, useSession, useUI } from "../../context/SocketContext";
 import { useI18n } from "../../i18n/I18nContext";
-import { deleteSession, renameSession, getExportUrl, fetchSettings, saveSettings } from "../../utils/api";
-import { CONTEXT_PRESETS, LANGUAGE_OPTIONS } from "../../utils/constants";
+import { deleteSession, renameSession, downloadSessionExport, fetchSettings, saveSettings } from "../../utils/api";
+import { LANGUAGE_OPTIONS } from "../../utils/constants";
 import { ConfirmDialog, PromptDialog } from "../Modal";
 
-const btnBase = "inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold transition-all duration-200 cursor-pointer border-none whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 text-white";
-const btnAction = "bg-transparent border-none cursor-pointer text-sm p-1.5 rounded-lg transition-all duration-200 hover:bg-gray-100/60 dark:hover:bg-white/5 active:scale-95 text-gray-500 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 inline-flex items-center justify-center";
-const sCls = "bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 px-2 py-1.5 rounded-lg text-xs outline-none cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-colors w-full";
-const arrowCls = "flex items-center justify-center text-gray-300 dark:text-gray-600";
+const btnBase = "lt-btn";
+const btnAction = "lt-icon-btn";
+const sCls = "lt-select";
+const arrowCls = "flex items-center justify-center text-(--lt-text-faint)";
 
 const LangRow = memo(function LangRow({ sourceVal, onSource, targetVal, onTarget, disabled }) {
   return (
@@ -50,42 +50,31 @@ export default function Controls() {
   const [elapsed, setElapsed] = useState(0);
   const [renameModal, setRenameModal] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [contextPreset, setContextPreset] = useState("none");
-  const [customContext, setCustomContext] = useState("");
   const [audioSource, setAudioSource] = useState("mic");
   const [micSourceLang, setMicSourceLang] = useState("auto");
   const [micTargetLang, setMicTargetLang] = useState("vi");
   const [sysSourceLang, setSysSourceLang] = useState("auto");
   const [sysTargetLang, setSysTargetLang] = useState("vi");
   const [transcriptionEngine, setTranscriptionEngine] = useState("openai-realtime-translate");
-  const defaultCtx = useRef({ preset: "none", custom: "" });
-  const settingsRef = useRef({});
-
   useEffect(() => {
     fetchSettings()
       .then((s) => {
-        settingsRef.current = s;
-        defaultCtx.current = {
-          preset: s.defaultContext || "none",
-          custom: s.defaultCustomContext || "",
-        };
         const defTarget = s.meetingTargetLanguage || s.targetLanguage || "vi";
         setAudioSource(s.audioSource || "system");
-        setTranscriptionEngine(s.transcriptionEngine || "openai-realtime-translate");
+        setTranscriptionEngine(
+          ["openai-realtime-translate", "openai-realtime-whisper"].includes(s.transcriptionEngine)
+            ? s.transcriptionEngine
+            : "openai-realtime-translate",
+        );
         setMicSourceLang(s.micWhisperLanguage || "auto");
         setMicTargetLang(s.micTargetLanguage || defTarget);
         setSysSourceLang(s.meetingSourceLanguage || s.systemWhisperLanguage || "ja");
         setSysTargetLang(s.meetingTargetLanguage || s.systemTargetLanguage || defTarget);
-        if (!selectedSessionId) {
-          setContextPreset(defaultCtx.current.preset);
-          setCustomContext(defaultCtx.current.custom);
-        }
       })
       .catch(() => {});
   }, []);
 
   const quickSave = (patch) => {
-    Object.assign(settingsRef.current, patch);
     saveSettings(patch).catch(() => {});
   };
 
@@ -101,32 +90,6 @@ export default function Controls() {
     return () => clearInterval(id);
   }, [isListening, listeningSince, pausedElapsed]);
 
-  useEffect(() => {
-    const selected = selectedSessionData;
-    if (selected && selected.context) {
-      const preset = CONTEXT_PRESETS.find((p) => p.value !== "custom" && p.text === selected.context);
-      if (preset) {
-        setContextPreset(preset.value);
-        setCustomContext("");
-      } else {
-        setContextPreset("custom");
-        setCustomContext(selected.context);
-      }
-    } else {
-      setContextPreset(defaultCtx.current.preset);
-      setCustomContext(defaultCtx.current.custom);
-    }
-  }, [selectedSessionId, selectedSessionData]);
-
-  const activeContext = useCallback(() => {
-    if (transcriptionEngine === "openai-realtime-translate") return null;
-    if (contextPreset === "custom") {
-      return customContext.trim() || null;
-    }
-    const preset = CONTEXT_PRESETS.find((p) => p.value === contextPreset);
-    return preset && preset.text ? preset.text : null;
-  }, [contextPreset, customContext, transcriptionEngine]);
-
   const emit = useCallback((event, payload = {}) => {
     if (pendingAction) return;
     dispatch({ type: "SET_PENDING" });
@@ -136,50 +99,45 @@ export default function Controls() {
   const handleToggle = useCallback(() => {
     if (pendingAction) return;
     dispatch({ type: "SET_PENDING" });
-    const context = activeContext();
     if (isListening) {
       socket.emit("stop-listening");
     } else if (selectedSessionId) {
-      dispatch({ type: "SET_CONTEXT", payload: context });
-      socket.emit("start-listening", { sessionId: selectedSessionId, context });
+      socket.emit("start-listening", { sessionId: selectedSessionId });
     } else {
-      dispatch({ type: "SET_CONTEXT", payload: context });
-      socket.emit("start-listening", { context });
+      socket.emit("start-listening");
     }
-  }, [pendingAction, isListening, selectedSessionId, dispatch, socket, activeContext]);
+  }, [pendingAction, isListening, selectedSessionId, dispatch, socket]);
 
   const handleNewMeeting = useCallback(() => {
     if (pendingAction) return;
     dispatch({ type: "SET_PENDING" });
-    const context = activeContext();
-    dispatch({ type: "SET_CONTEXT", payload: context });
     socket.emit("stop-listening");
     dispatch({ type: "CLEAR_TRANSCRIPT" });
-    setTimeout(() => socket.emit("start-listening", { context }), 200);
-  }, [pendingAction, dispatch, socket, activeContext]);
+    setTimeout(() => socket.emit("start-listening"), 200);
+  }, [pendingAction, dispatch, socket]);
 
   const loadingCls = pendingAction ? " btn-loading" : "";
-  const lCls = "text-[10px] text-gray-400 dark:text-gray-600 uppercase tracking-wider font-medium whitespace-nowrap";
+  const lCls = "lt-control-label";
   const isOpenAIRealtime = transcriptionEngine === "openai-realtime-translate";
   const meetingSourceLabel = languageCodeLabel(sysSourceLang);
   const meetingTargetLabel = languageCodeLabel(sysTargetLang);
 
   return (
     <>
-      <div className={`mb-2 py-2.5 px-3 bg-white/50 dark:bg-white/3 border border-gray-200/50 dark:border-indigo-500/10 rounded-xl transition-opacity${isListening ? " opacity-50 pointer-events-none" : ""}`}>
-        {isOpenAIRealtime ? (
-          <div className="grid gap-x-2 gap-y-1.5 items-center" style={{ gridTemplateColumns: "auto 1fr" }}>
-            <span className={lCls}>Mode</span>
-            <span className="inline-flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300 font-medium">
-              <span>{meetingSourceLabel}</span>
-              <ArrowRight size={14} strokeWidth={2.2} className="text-gray-400 dark:text-gray-600" aria-hidden="true" />
-              <span>{meetingTargetLabel}</span>
-            </span>
-            <span className={lCls}>Audio</span>
-            <span className="text-sm text-gray-500 dark:text-gray-400">System audio</span>
-          </div>
-        ) : (
-        <div className="grid gap-x-2 gap-y-1.5 items-center" style={{ gridTemplateColumns: "auto 1fr auto 1fr" }}>
+      <div className="lt-control-strip">
+        <div className={isOpenAIRealtime ? "lt-control-meta" : "lt-control-meta lt-control-meta-grid"}>
+          {isOpenAIRealtime ? (
+            <>
+              <div className="lt-lang-pair">
+                <span className="lt-chip">{meetingSourceLabel}</span>
+                <ArrowRight size={14} strokeWidth={2.2} className="lt-chip-arrow" aria-hidden="true" />
+                <span className="lt-chip">{meetingTargetLabel}</span>
+              </div>
+              <span className="lt-engine-chip">openai-realtime</span>
+              <span className="lt-chip">system audio</span>
+            </>
+          ) : (
+          <>
 
           {/* Mic row */}
           {audioSource !== "system" && <>
@@ -198,28 +156,14 @@ export default function Controls() {
               targetVal={sysTargetLang}  onTarget={(e) => { setSysTargetLang(e.target.value); quickSave({ systemTargetLanguage: e.target.value }); }}
             />
           </>}
-
-          {/* Divider */}
-          <div className="col-span-4 border-t border-gray-100/60 dark:border-indigo-500/10 -mb-0.5" />
-
-          {/* Context row */}
-          <span className={lCls}>{t("context")}</span>
-          <div className="col-span-3 flex gap-2">
-            <select className={`${sCls} flex-1`} value={contextPreset} onChange={(e) => setContextPreset(e.target.value)} disabled={isListening}>
-              {CONTEXT_PRESETS.map((opt) => <option key={opt.value} value={opt.value}>{t(opt.labelKey)}</option>)}
-            </select>
-            {contextPreset === "custom" && (
-              <input className={`${sCls} flex-[2]`} placeholder={t("contextPlaceholder")}
-                value={customContext} onChange={(e) => setCustomContext(e.target.value)} disabled={isListening} />
-            )}
-          </div>
-
+          </>
+          )}
         </div>
-        )}
-      </div>
-      <div className="py-2.5 flex items-center gap-3 flex-wrap">
+
+        <div className="lt-control-spacer" />
+
       <button
-        className={`${btnBase} ${isListening ? "bg-rose-600 hover:bg-rose-700" : "bg-indigo-600 hover:bg-indigo-700"}${loadingCls}`}
+        className={`${btnBase} ${isListening ? "lt-btn-recording" : "lt-btn-primary"}${loadingCls}`}
         disabled={pendingAction}
         onClick={handleToggle}
       >
@@ -230,13 +174,13 @@ export default function Controls() {
       {!isListening && selectedSessionId && (
         <>
           <button
-            className={`${btnBase} text-gray-700! dark:text-gray-300! bg-gray-100/80 dark:bg-white/5 border border-gray-200/60 dark:border-indigo-500/10 hover:bg-gray-200/80 dark:hover:bg-white/10`}
+            className={`${btnBase} lt-btn-secondary`}
             onClick={() => dispatch({ type: "DESELECT_SESSION" })}
           >
             <Plus size={16} strokeWidth={2.2} />
             {t("newSession")}
           </button>
-          <div className="flex items-center gap-0.5 ml-auto">
+          <div className="flex items-center gap-0.5">
             <button className={btnAction} title={t("rename")} onClick={() => {
               const d = selectedSessionData;
               const title = d?.title || new Date(d?.started_at + "Z").toLocaleString("en-US");
@@ -244,7 +188,18 @@ export default function Controls() {
             }}>
               <PenLine size={16} strokeWidth={2} />
             </button>
-            <button className={btnAction} title={t("export")} onClick={() => window.open(getExportUrl(selectedSessionId), "_blank")}>
+            <button
+              className={btnAction}
+              title={t("export")}
+              aria-label={t("export")}
+              onClick={async () => {
+                try {
+                  await downloadSessionExport(selectedSessionId);
+                } catch {
+                  dispatch({ type: "TOAST", payload: { message: t("exportFailed"), type: "error" } });
+                }
+              }}
+            >
               <Download size={16} strokeWidth={2} />
             </button>
             <button className={`${btnAction} hover:text-red-500! dark:hover:text-red-400!`} title={t("delete")} onClick={() => setConfirmDelete(true)}>
@@ -276,7 +231,7 @@ export default function Controls() {
             {t("resume")}
           </button>
           <button
-            className={`${btnBase} text-gray-700! dark:text-gray-300! bg-gray-100/80 dark:bg-white/5 border border-gray-200/60 dark:border-indigo-500/10 hover:bg-gray-200/80 dark:hover:bg-white/10${loadingCls}`}
+            className={`${btnBase} lt-btn-secondary${loadingCls}`}
             disabled={pendingAction}
             onClick={handleNewMeeting}
           >
@@ -287,7 +242,7 @@ export default function Controls() {
       )}
 
       {isListening && (
-        <span className="ml-auto text-base font-mono text-gray-500 dark:text-gray-400 tabular-nums">
+        <span className="lt-timer">
           {formatDuration(elapsed)}
         </span>
       )}

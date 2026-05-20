@@ -18,7 +18,7 @@ const OVERLAY_DEFAULTS = {
   partialContent: "both",
   translatedFontSize: 1,
   translatedColor: "",
-  originalFontSize: 0.8,
+  originalFontSize: 0.95,
   originalColor: "",
 };
 
@@ -49,7 +49,6 @@ const initialState = {
   sessionListVersion: 0,
   overlayVisible: false,
   overlaySettings: loadOverlaySettings(),
-  activeContext: null,
   nextUtteranceId: 1,
 };
 
@@ -95,7 +94,6 @@ function reducer(state, action) {
           statusClass,
           listeningSince,
           pausedElapsed,
-          activeContext: null,
         };
       } else if (!state.isListening) {
         // Just started — keep utterances if resuming a selected session
@@ -254,8 +252,6 @@ function reducer(state, action) {
     }
     case "OVERLAY_CLOSED":
       return { ...state, overlayVisible: false };
-    case "SET_CONTEXT":
-      return { ...state, activeContext: action.payload };
     default:
       return state;
   }
@@ -267,6 +263,16 @@ const backendOrigin = import.meta.env.DEV && import.meta.env.VITE_BACKEND_URL
 
 // Module-level singleton — survives StrictMode double-mount and HMR
 const socket = io(backendOrigin, { autoConnect: false });
+
+function normalizeSessionPayload(payload) {
+  const sessionData = payload?.sessionData || {};
+  const utterances = payload?.utterances || sessionData.utterances || [];
+  return {
+    sessionId: payload?.sessionId,
+    sessionData: { ...sessionData, utterances },
+    utterances,
+  };
+}
 
 export function SocketProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, initialState);
@@ -280,8 +286,7 @@ export function SocketProvider({ children }) {
     selectedSessionId: state.selectedSessionId,
     selectedSessionData: state.selectedSessionData,
     pendingAction: state.pendingAction,
-    activeContext: state.activeContext,
-  }), [state.isListening, state.isPaused, state.currentSessionId, state.selectedSessionId, state.selectedSessionData, state.pendingAction, state.activeContext]);
+  }), [state.isListening, state.isPaused, state.currentSessionId, state.selectedSessionId, state.selectedSessionData, state.pendingAction]);
 
   const transcript = useMemo(() => ({
     utterances: state.utterances,
@@ -319,6 +324,14 @@ export function SocketProvider({ children }) {
     socket.on("partial-result", (data) => {
       dispatch({ type: "PARTIAL", payload: data });
       if (fwdOverlay) fwdOverlay({ type: "partial", payload: data });
+    });
+    socket.on("session-ended", (data) => {
+      dispatch({ type: "STATUS", payload: { listening: false, sessionId: data?.sessionId } });
+      if (data?.sessionId) {
+        dispatch({ type: "SELECT_SESSION", payload: normalizeSessionPayload(data) });
+      }
+      dispatch({ type: "REFRESH_SESSION_LIST" });
+      if (fwdOverlay) fwdOverlay({ type: "clear" });
     });
     socket.on("error", (data) => dispatch({ type: "ERROR", payload: data }));
     socket.on("connect", () => dispatch({ type: "CONNECTED" }));
@@ -367,7 +380,7 @@ export function useSocketActions() {
   return useContext(SocketActionsContext);
 }
 
-/** Session state: isListening, isPaused, currentSessionId, selectedSessionId, selectedSessionData, pendingAction, activeContext */
+/** Session state: isListening, isPaused, currentSessionId, selectedSessionId, selectedSessionData, pendingAction */
 export function useSession() {
   return useContext(SessionContext);
 }

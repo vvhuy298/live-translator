@@ -18,7 +18,7 @@ Add your own OpenAI API key to `.env` for runtime checks. Never commit `.env`.
 - Keep diffs focused.
 - Do not hardcode local paths, API keys, ports, or provider credentials.
 - Prefer existing settings/env plumbing over new global state.
-- Keep the OpenAI Realtime Translate path working before changing optional engines.
+- Keep the OpenAI Realtime Translate path working before changing adjacent runtime code.
 - Do not add dependencies unless the change cannot be done cleanly with the current stack.
 - Update docs when setup, env, build, release, or user-visible behavior changes.
 

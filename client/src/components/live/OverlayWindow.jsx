@@ -72,7 +72,7 @@ export default function OverlayWindow() {
         background: bg,
         color: defaultTextColor,
         backdropFilter: "blur(12px)",
-        borderRadius: 14,
+        borderRadius: 8,
         border: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.1)",
         boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
         cursor: isDragging ? "grabbing" : "grab",
@@ -175,12 +175,12 @@ export default function OverlayWindow() {
             onClick={jumpToBottom}
             onPointerDown={(e) => e.stopPropagation()}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(79,70,229,1)";
+              e.currentTarget.style.background = "rgba(37,99,235,1)";
               e.currentTarget.style.transform = "scale(1.07)";
               e.currentTarget.style.boxShadow = "0 4px 14px rgba(0,0,0,0.4)";
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = "rgba(99,102,241,0.9)";
+              e.currentTarget.style.background = "rgba(37,99,235,0.9)";
               e.currentTarget.style.transform = "scale(1)";
               e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.3)";
             }}
@@ -196,7 +196,7 @@ export default function OverlayWindow() {
               padding: "3px 10px",
               borderRadius: 999,
               border: "none",
-              background: "rgba(99,102,241,0.9)",
+              background: "rgba(37,99,235,0.9)",
               color: "#fff",
               fontSize: "0.7rem",
               fontWeight: 600,

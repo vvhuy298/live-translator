@@ -3,7 +3,6 @@ import "dotenv/config";
 import { spawnSync } from "child_process";
 
 const REQUIRED_ENV_KEYS = [
-  "OPENAI_API_KEY",
   "OPENAI_REALTIME_TRANSLATE_MODEL",
   "MEETING_SOURCE_LANGUAGE",
   "MEETING_TARGET_LANGUAGE",
@@ -112,6 +111,11 @@ async function main() {
     if (process.env[key]) pass(`env ${key} set`);
     else fail(`env ${key} set`);
   }
+  if (process.env.OPENAI_API_KEY) {
+    pass("env OPENAI_API_KEY set");
+  } else {
+    warn("env OPENAI_API_KEY missing", "using Settings UI key is also supported");
+  }
   if (process.env.TRANSCRIPTION_ENGINE === "openai-realtime-translate" || process.env.OPENAI_REALTIME_TRANSLATE_MODEL) {
     pass("env selects OpenAI realtime translate");
   } else {
@@ -160,7 +164,9 @@ async function main() {
     if (!configuredOk && liveBackend.baseUrl !== configuredBackend) {
       warn("live backend found on different port", liveBackend.baseUrl);
     }
-    if (liveBackend.data.openaiApiKey && /^••••/.test(liveBackend.data.openaiApiKey)) {
+    if (!settings.openaiApiKey && !liveBackend.data.openaiApiKey) {
+      warn("API masks OpenAI key", "no OpenAI key configured");
+    } else if (liveBackend.data.openaiApiKey && /^••••/.test(liveBackend.data.openaiApiKey)) {
       pass("API masks OpenAI key");
     } else {
       fail("API masks OpenAI key");

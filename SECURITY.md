@@ -21,14 +21,14 @@ npm run smoke:production
 The smoke check uses temporary app data and a fake OpenAI key, and verifies secret masking, env precedence, disabled test endpoints, local-only Socket.IO origins, and bounded session API inputs.
 
 **In scope:**
-- Local privilege escalation or file system access beyond `~/.live-translator/` and `~/.cache/whisper/`
+- Local privilege escalation or file system access beyond Live Translator local data
 - API key exposure or leakage
 - Arbitrary code execution via crafted audio input or malformed API responses
 - Path traversal in model management endpoints
 
 **Out of scope:**
 - Attacks requiring physical access to the machine
-- Issues in third-party services (OpenAI, Soniox) that are outside this codebase
+- Issues in third-party services that are outside this codebase
 
 ## Reporting a Vulnerability
 

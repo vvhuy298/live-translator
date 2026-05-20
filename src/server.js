@@ -352,6 +352,7 @@ io.on("connection", (socket) => {
         dbSessionId,
         audioSource,
         paused: false,
+        stopping: false,
         captures: [],
         sttSessions: [],
         partialTimers: [],
@@ -414,7 +415,9 @@ io.on("connection", (socket) => {
                 if (activeSessions.get(socket.id) === state) {
                   const nextCapture = launchCapture();
                   // Re-pipe to STT
-                  nextCapture.stream.on("data", (chunk) => stt.sendAudio(chunk));
+                  nextCapture.stream.on("data", (chunk) => {
+                    if (activeSessions.get(socket.id) === state && !state.paused) stt.sendAudio(chunk);
+                  });
                   state.captures = state.captures.filter((c) => c !== capture);
                   state.captures.push(nextCapture);
                 }
@@ -485,23 +488,30 @@ io.on("connection", (socket) => {
           if (audioSource !== "both" || !obj.speaker) return obj;
           return { ...obj, speaker: `${source}:${obj.speaker}` };
         };
+        const acceptsOutput = () => (activeSessions.get(socket.id) === state || state.stopping) && !state.paused;
 
         // Batch partial results — flush at most every 100ms to reduce message overhead
         let pendingPartial = null;
         let partialTimer = null;
         stt.onPartial((partial) => {
+          if (!acceptsOutput()) return;
           pendingPartial = { source, ...prefixSpeaker(partial) };
           if (!partialTimer) {
             partialTimer = setTimeout(() => {
-              if (pendingPartial) socket.emit("partial-result", pendingPartial);
+              if (pendingPartial && acceptsOutput()) socket.emit("partial-result", pendingPartial);
               pendingPartial = null;
               partialTimer = null;
             }, 100);
           }
         });
-        state.partialTimers.push(() => { clearTimeout(partialTimer); partialTimer = null; });
+        state.partialTimers.push(() => {
+          clearTimeout(partialTimer);
+          pendingPartial = null;
+          partialTimer = null;
+        });
 
         stt.onUtterance((utterance) => {
+          if (!acceptsOutput()) return;
           const prefixed = prefixSpeaker(utterance);
           socket.emit("utterance", { source, ...prefixed });
           if (utterance.originalText || utterance.translatedText) {
@@ -515,6 +525,7 @@ io.on("connection", (socket) => {
         });
         if (typeof stt.onStatus === "function") {
           stt.onStatus((status) => {
+            if (activeSessions.get(socket.id) !== state || state.paused) return;
             socket.emit("status", {
               listening: true,
               sessionId: dbSessionId,
@@ -536,7 +547,9 @@ io.on("connection", (socket) => {
 
         await stt.startStreaming();
 
-        capture.stream.on("data", (chunk) => stt.sendAudio(chunk));
+        capture.stream.on("data", (chunk) => {
+          if (activeSessions.get(socket.id) === state && !state.paused) stt.sendAudio(chunk);
+        });
         capture.stream.on("end", () => stt.stop().catch(() => {}));
 
         if (!state.captures.includes(capture)) state.captures.push(capture);
@@ -562,10 +575,11 @@ io.on("connection", (socket) => {
     const state = activeSessions.get(socket.id);
     if (!state || state.paused) return;
 
+    state.paused = true;
+    for (const clearTimer of state.partialTimers || []) clearTimer();
     for (const capture of state.captures) {
       capture.pause();
     }
-    state.paused = true;
     socket.emit("status", { listening: true, paused: true, sessionId: state.dbSessionId, audioSource: state.audioSource });
     log.info("Paused", { socketId: socket.id });
   });
@@ -582,9 +596,18 @@ io.on("connection", (socket) => {
     log.info("Resumed", { socketId: socket.id });
   });
 
-  socket.on("stop-listening", () => {
-    socket.emit("status", { listening: false });
-    stopSession(socket.id).catch((err) => log.error("Stop error", err));
+  socket.on("stop-listening", async () => {
+    try {
+      const ended = await stopSession(socket.id);
+      if (ended) {
+        socket.emit("session-ended", ended);
+      } else {
+        socket.emit("status", { listening: false });
+      }
+    } catch (err) {
+      socket.emit("status", { listening: false });
+      log.error("Stop error", err);
+    }
   });
 
   socket.on("disconnect", async () => {
@@ -595,9 +618,10 @@ io.on("connection", (socket) => {
 
 async function stopSession(socketId) {
   const state = activeSessions.get(socketId);
-  if (!state) return;
+  if (!state) return null;
 
   // Remove immediately to prevent double-stop from concurrent disconnect + stop-listening
+  state.stopping = true;
   activeSessions.delete(socketId);
 
   log.info("Stopping session", { socketId, sessionId: state.dbSessionId });
@@ -609,11 +633,20 @@ async function stopSession(socketId) {
     capture.stop();
   }
 
-  // End DB session + stop all STT sessions in parallel
-  await Promise.all([
-    getHistory().then((h) => h.endSession(state.dbSessionId)),
-    ...state.sttSessions.map((stt) => stt.stop().catch(() => {})),
-  ]);
+  const history = await getHistory();
+  await Promise.all(state.sttSessions.map((stt) => stt.stop().catch(() => {})));
+  state.stopping = false;
+  history.endSession(state.dbSessionId);
+  const sessionData = history.getSession(state.dbSessionId);
+  const utterances = history.getUtterances(state.dbSessionId);
+  const speakerAliases = Object.fromEntries(
+    history.getSpeakerAliases(state.dbSessionId).map((row) => [row.speaker, row.alias]),
+  );
+  return {
+    sessionId: state.dbSessionId,
+    sessionData: { ...sessionData, utterances, speakerAliases },
+    utterances,
+  };
 }
 
 // Start server
@@ -621,11 +654,19 @@ export async function startServer(overridePort) {
   const settings = loadSettings();
   const PORT = Number(overridePort) || Number(process.env.PORT) || Number(settings.port) || 3333;
   const HOST = process.env.HOST || "127.0.0.1";
-  return new Promise((resolve) => {
-    server.listen(PORT, HOST, () => {
+  return new Promise((resolve, reject) => {
+    const onListening = () => {
+      server.off("error", onError);
       log.info(`Server running at http://localhost:${PORT}`);
       resolve(PORT);
-    });
+    };
+    const onError = (err) => {
+      server.off("listening", onListening);
+      reject(err);
+    };
+    server.once("error", onError);
+    server.once("listening", onListening);
+    server.listen(PORT, HOST);
   });
 }
 
@@ -649,5 +690,12 @@ process.on("SIGINT", shutdown);
 
 // Auto-start when running directly (not via Electron)
 if (!process.env.ELECTRON) {
-  startServer();
+  startServer().catch((err) => {
+    log.error(`Server failed to start: ${err.code || err.message}`, {
+      code: err.code,
+      address: err.address,
+      port: err.port,
+    });
+    process.exit(1);
+  });
 }

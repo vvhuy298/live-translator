@@ -1,16 +1,16 @@
 import "dotenv/config";
 import WebSocket from "ws";
+import { loadSettings } from "../src/storage/settings.js";
 
-const apiKey = process.env.OPENAI_API_KEY;
-const model = process.env.OPENAI_REALTIME_TRANSLATE_MODEL || "gpt-realtime-translate";
-const transcriptionModel = process.env.OPENAI_REALTIME_TRANSCRIPTION_MODEL
-  || process.env.OPENAI_REALTIME_WHISPER_MODEL
-  || "gpt-realtime-whisper";
-const targetLanguage = process.env.MEETING_TARGET_LANGUAGE || "vi";
+const settings = loadSettings();
+const apiKey = settings.openaiApiKey;
+const model = settings.openaiRealtimeModel || "gpt-realtime-translate";
+const transcriptionModel = settings.openaiWhisperModel || "gpt-realtime-whisper";
+const targetLanguage = settings.meetingTargetLanguage || settings.targetLanguage || "vi";
 const sessionEvent = process.env.OPENAI_REALTIME_TRANSLATE_SESSION_EVENT || "session.update";
 
 if (!apiKey) {
-  console.error("FAIL OPENAI_API_KEY is not set");
+  console.error("FAIL OpenAI API key is not configured");
   process.exit(1);
 }
 

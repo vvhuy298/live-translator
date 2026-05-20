@@ -4,11 +4,9 @@ const validRepoPart = /^[A-Za-z0-9_.-]+$/;
 const publish = releaseOwner && releaseName && validRepoPart.test(releaseOwner) && validRepoPart.test(releaseName)
   ? { publish: { provider: "github", owner: releaseOwner, repo: releaseName } }
   : {};
-const unsignedMacBuild = process.env.CSC_IDENTITY_AUTO_DISCOVERY === "false";
 const macSigning = {
-  hardenedRuntime: !unsignedMacBuild,
-  entitlements: "build/entitlements.mac.plist",
-  entitlementsInherit: "build/entitlements.mac.plist",
+  identity: null,
+  hardenedRuntime: false,
 };
 
 /**

@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { CircleAlert } from "lucide-react";
 import { useI18n } from "../i18n/I18nContext";
 
-const overlay = "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-[fadeIn_150ms_ease-out]";
-const panel = "bg-white/95 dark:bg-[#0d0f1a]/95 backdrop-blur-xl border border-gray-200/50 dark:border-indigo-500/15 rounded-2xl shadow-2xl shadow-indigo-500/10 w-full max-w-md mx-4 p-6 animate-[scaleIn_150ms_ease-out]";
+const overlay = "lt-modal-backdrop animate-[fadeIn_150ms_ease-out]";
+const panel = "lt-settings-panel w-full! max-w-md! mx-4 p-6 animate-[scaleIn_150ms_ease-out]";
 
 export default function StartupCheck() {
   const { t } = useI18n();
@@ -124,13 +124,13 @@ export default function StartupCheck() {
   return (
     <div className={overlay}>
       <div className={panel}>
-        <h3 className="text-base font-bold text-gray-900 dark:text-gray-100 mb-2">
+        <h3 className="text-base font-bold text-(--lt-text) mb-2">
           {t("startupTitle")}
         </h3>
 
         {!installing && !done && !error && (
           <>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+            <p className="text-sm text-(--lt-text-muted) mb-3">
               {t("startupDesc")}
             </p>
             <ul className="text-sm space-y-1.5 mb-4">
@@ -153,14 +153,14 @@ export default function StartupCheck() {
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setVisible(false)}
-                className="px-4 py-2 rounded-xl text-sm font-medium cursor-pointer transition-all duration-200 active:scale-95 bg-gray-100/80 dark:bg-white/5 text-gray-700 dark:text-gray-300 border border-gray-200/50 dark:border-indigo-500/10 hover:bg-gray-200/80 dark:hover:bg-white/10"
+                className="lt-btn lt-btn-secondary"
               >
                 {t("startupSkip")}
               </button>
               {installable.length > 0 && (
                 <button
                   onClick={startInstall}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer border-none transition-all duration-200 active:scale-95 bg-linear-to-r from-indigo-600 to-cyan-500 text-white shadow-md shadow-indigo-500/20"
+                  className="lt-btn lt-btn-primary"
                 >
                   {t("startupInstall")}
                 </button>
@@ -171,14 +171,14 @@ export default function StartupCheck() {
 
         {installing && (
           <div className="space-y-3">
-            <p className="text-sm text-gray-500 dark:text-gray-400 animate-pulse">
+            <p className="text-sm text-(--lt-text-muted) animate-pulse">
               {step || t("startupInstalling")}
             </p>
             {progress && progress.total > 0 && (
               <div>
                 <div className="w-full bg-gray-200/60 dark:bg-white/10 rounded-full h-2 overflow-hidden">
                   <div
-                    className="h-2 rounded-full bg-linear-to-r from-indigo-500 to-cyan-400 transition-all duration-300"
+                    className="h-2 rounded-full bg-(--lt-accent) transition-all duration-300"
                     style={{ width: `${progress.progress}%` }}
                   />
                 </div>
@@ -189,12 +189,12 @@ export default function StartupCheck() {
             )}
             {!progress && (
               <div className="w-full bg-gray-200/60 dark:bg-white/10 rounded-full h-2 overflow-hidden">
-                <div className="h-2 w-full rounded-full bg-linear-to-r from-indigo-500 to-cyan-400 animate-pulse" />
+                <div className="h-2 w-full rounded-full bg-(--lt-accent) animate-pulse" />
               </div>
             )}
             <div
               ref={logRef}
-              className="max-h-32 overflow-y-auto text-[0.7rem] font-mono text-gray-400 dark:text-gray-600 bg-gray-50/80 dark:bg-white/3 rounded-lg p-2 space-y-px"
+              className="max-h-32 overflow-y-auto text-[0.7rem] font-mono text-(--lt-text-faint) bg-(--lt-surface-2) rounded-md p-2 space-y-px"
             >
               {log.map((line, i) => <div key={i}>{line}</div>)}
             </div>
@@ -212,7 +212,7 @@ export default function StartupCheck() {
             <div className="flex justify-end">
               <button
                 onClick={() => setVisible(false)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer border-none transition-all duration-200 active:scale-95 bg-linear-to-r from-indigo-600 to-cyan-500 text-white shadow-md shadow-indigo-500/20"
+                className="lt-btn lt-btn-primary"
               >
                 {t("startupClose")}
               </button>
@@ -226,13 +226,13 @@ export default function StartupCheck() {
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => setVisible(false)}
-                className="px-4 py-2 rounded-xl text-sm font-medium cursor-pointer transition-all duration-200 active:scale-95 bg-gray-100/80 dark:bg-white/5 text-gray-700 dark:text-gray-300 border border-gray-200/50 dark:border-indigo-500/10"
+                className="lt-btn lt-btn-secondary"
               >
                 {t("startupSkip")}
               </button>
               <button
                 onClick={() => { setError(null); startInstall(); }}
-                className="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer border-none transition-all duration-200 active:scale-95 bg-linear-to-r from-indigo-600 to-cyan-500 text-white shadow-md shadow-indigo-500/20"
+                className="lt-btn lt-btn-primary"
               >
                 {t("startupRetry")}
               </button>
