@@ -30,42 +30,16 @@ jobs:
       - name: Verify source
         run: npm run verify:source
 
-      - name: Configure mac signing
-        shell: bash
-        run: |
-          if [ -n "$CSC_LINK" ] && \
-             [ -n "$CSC_KEY_PASSWORD" ] && \
-             [ -n "$APPLE_ID" ] && \
-             [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && \
-             [ -n "$APPLE_TEAM_ID" ]; then
-            echo "MAC_SIGNING_MODE=signed" >> "$GITHUB_ENV"
-            echo "Using signed and notarized macOS release mode."
-          else
-            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
-            echo "MAC_SIGNING_MODE=unsigned" >> "$GITHUB_ENV"
-            echo "::warning::Mac signing/notarization secrets missing. Building unsigned macOS artifact for testing."
-          fi
-        env:
-          CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-
       - name: Prepare ffmpeg binary
         run: npm run setup:ffmpeg
 
       - name: Rebuild native modules for Electron
         run: npm run native:electron
 
-      - name: Build and package
+      - name: Build and package unsigned
         run: npm run icons && npm run build && npx electron-builder --config electron-builder.config.js --mac --publish never
         env:
-          CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

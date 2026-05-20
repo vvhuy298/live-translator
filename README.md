@@ -270,46 +270,6 @@ npm run setup:ffmpeg
 
 Linux users should also install system ffmpeg through the OS package manager.
 
-## Release
-
-This repository includes a GitHub Actions release workflow at [.github/workflows/release.yml](.github/workflows/release.yml).
-
-Local preflight:
-
-```bash
-npm run verify:production
-npm run verify:production:mac
-npm run clean:artifacts
-```
-
-Fresh GitHub push:
-
-```bash
-git init
-git branch -M main
-git remote add origin git@github.com:vvhuy298/live-translator.git
-git add .
-git commit -m "Initial public release"
-git push -u origin main
-```
-
-Release tag:
-
-```bash
-git tag v1.2.1
-git push origin v1.2.1
-```
-
-The tag triggers release builds for macOS, Windows, and Linux. If macOS signing secrets are missing, the workflow builds an unsigned macOS artifact for testing and shows a warning instead of failing. Signed/notarized public macOS releases require these repository secrets:
-
-| Secret | Purpose |
-|--------|---------|
-| `MAC_CERT_P12` | Developer ID Application certificate exported for electron-builder |
-| `MAC_CERT_PASSWORD` | Certificate password |
-| `APPLE_ID` | Apple ID used for notarization |
-| `APPLE_APP_SPECIFIC_PASSWORD` | App-specific password for notarization |
-| `APPLE_TEAM_ID` | Apple Developer Team ID |
-
 ## Privacy And Security
 
 - The app has no relay server owned by this repo.
@@ -335,7 +295,7 @@ Security reporting details are in [SECURITY.md](SECURITY.md).
 - OpenAI Realtime Translate requires network access and a valid OpenAI API key.
 - Context presets and custom glossary prompts are not applied to the `gpt-realtime-translate` session.
 - macOS system-audio capture requires Screen Recording permission.
-- Unsigned local macOS builds are useful for testing, but public macOS releases should be signed and notarized.
+- macOS builds are unsigned and may require manual quarantine removal before first launch.
 - Linux system-audio quality depends on the selected PulseAudio or PipeWire monitor source.
 
 ## Tech Stack
