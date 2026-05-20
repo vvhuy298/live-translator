@@ -1,0 +1,90 @@
+{
+  "name": "live-translator",
+  "version": "1.1.1",
+  "description": "Live OpenAI subtitle translator for system audio",
+  "type": "module",
+  "main": "electron/main.js",
+  "homepage": "https://github.com/vvhuy298/live-translator#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vvhuy298/live-translator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vvhuy298/live-translator/issues"
+  },
+  "scripts": {
+    "dev": "npm run native:node && npx concurrently \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "NODE_ENV=development node --watch src/server.js",
+    "dev:client": "vite --config client/vite.config.js",
+    "start": "npm run native:node && npm run build && node src/server.js",
+    "build": "vite build --config client/vite.config.js",
+    "icons": "node scripts/generate-icons.js",
+    "audit:public": "node scripts/audit-public.mjs",
+    "doctor:runtime": "node scripts/doctor-runtime.mjs",
+    "probe:openai": "node scripts/probe-openai-realtime.mjs",
+    "smoke:production": "npm run native:node && node scripts/smoke-production.mjs",
+    "smoke:electron:mac": "node scripts/smoke-electron-mac.mjs",
+    "verify:source": "npm run audit:public && npm run build && npm run smoke:production && npm audit --audit-level=moderate",
+    "verify:runtime": "npm run probe:openai",
+    "verify:audio": "npm run check:system-audio -- 3",
+    "verify:running-app": "npm run doctor:runtime",
+    "verify:production": "npm run verify:source && npm run verify:runtime",
+    "verify:production:mac": "npm run verify:source && npm run smoke:electron:mac && npm run verify:runtime",
+    "clean:artifacts": "node scripts/clean-artifacts.mjs",
+    "electron:dev": "npm run native:electron && concurrently \"npm:dev:client\" \"electron electron/main.js --no-sandbox\"",
+    "electron:build": "npm run icons && npm run build && npm run native:electron && npm run setup:ffmpeg && electron-builder --config electron-builder.config.js",
+    "electron:build:mac": "npm run icons && npm run build && npm run native:electron && npm run setup:ffmpeg -- --mac && electron-builder --config electron-builder.config.js --mac",
+    "electron:build:win": "npm run icons && npm run build && npm run native:electron && npm run setup:ffmpeg -- --win && electron-builder --config electron-builder.config.js --win",
+    "electron:build:linux": "npm run icons && npm run build && npm run native:electron && electron-builder --config electron-builder.config.js --linux",
+    "setup:audiocap": "node scripts/build-audiocap.js",
+    "check:system-audio": "node scripts/check-system-audio.mjs",
+    "dump:system-audio": "node scripts/dump-system-audio.js",
+    "setup:ffmpeg": "node scripts/download-ffmpeg.js",
+    "setup:whisper": "node scripts/setup-whisper.js",
+    "setup:diarize": "node scripts/setup-diarize.js",
+    "native:node": "npm rebuild better-sqlite3",
+    "native:electron": "npx @electron/rebuild -f -w better-sqlite3",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "keywords": [
+    "openai",
+    "realtime",
+    "translation",
+    "subtitle",
+    "electron",
+    "japanese",
+    "vietnamese"
+  ],
+  "author": "Huy",
+  "license": "ISC",
+  "dependencies": {
+    "@soniox/node": "^1.1.2",
+    "better-sqlite3": "^12.8.0",
+    "compression": "^1.8.1",
+    "dotenv": "^17.3.1",
+    "electron-updater": "^6.3.9",
+    "express": "^5.2.1",
+    "lucide-react": "^1.16.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3",
+    "ws": "^8.20.1"
+  },
+  "overrides": {
+    "ws": "^8.20.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.2.2",
+    "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^9.2.1",
+    "electron": "^41.0.4",
+    "electron-builder": "^26.8.1",
+    "ffmpeg-static": "^5.3.0",
+    "tailwindcss": "^4.2.2",
+    "vite": "^8.0.2"
+  }
+}

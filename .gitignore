@@ -1,0 +1,44 @@
+node_modules/
+.env
+*.db
+__pycache__/
+.claude
+AGENTS.md
+CLAUDE.md
+ARCHITECTURE.md
+AUDIO-CAPTURE.md
+DEV-BUILD.md
+RELEASE.md
+dist/
+spec/
+.playwright-mcp/
+.serena/
+
+# Electron
+release/
+ffmpeg-bin/
+build/icon.iconset/
+build/icons/
+swift-audiocap/.build/
+wasapi-audiocap/bin/
+wasapi-audiocap/obj/
+*.dmg
+*.exe
+*.msi
+
+# Allow pre-built audiocap binaries
+!audiocap-bin/**
+
+# Local debug artifacts
+Screen Recording *.mov
+app-*.png
+blink-*.png
+test-blink-running.png
+sample.pcm
+sample.wav
+scripts/test-openai-stream.mjs
+scripts/bench-openai-latency.mjs
+*.pdb
+
+.DS_Store
+.gitnexus
