@@ -58,7 +58,7 @@
     "japanese",
     "vietnamese"
   ],
-  "author": "Huy",
+  "author": "vvhuy298 <vvhuy298@users.noreply.github.com>",
   "license": "ISC",
   "dependencies": {
     "@soniox/node": "^1.1.2",

@@ -72,6 +72,12 @@ export function getDb() {
   return db;
 }
 
+export function closeDb() {
+  if (!db) return;
+  db.close();
+  db = null;
+}
+
 export function createSession(audioSource, targetLanguage, deviceName, context = null) {
   getDb();
   const { maxId } = db.prepare("SELECT COALESCE(MAX(id), 0) as maxId FROM sessions").get();

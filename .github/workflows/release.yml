@@ -30,14 +30,21 @@ jobs:
       - name: Verify source
         run: npm run verify:source
 
-      - name: Validate mac signing and notarization secrets
+      - name: Configure mac signing
         shell: bash
         run: |
-          test -n "$CSC_LINK"
-          test -n "$CSC_KEY_PASSWORD"
-          test -n "$APPLE_ID"
-          test -n "$APPLE_APP_SPECIFIC_PASSWORD"
-          test -n "$APPLE_TEAM_ID"
+          if [ -n "$CSC_LINK" ] && \
+             [ -n "$CSC_KEY_PASSWORD" ] && \
+             [ -n "$APPLE_ID" ] && \
+             [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && \
+             [ -n "$APPLE_TEAM_ID" ]; then
+            echo "MAC_SIGNING_MODE=signed" >> "$GITHUB_ENV"
+            echo "Using signed and notarized macOS release mode."
+          else
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            echo "MAC_SIGNING_MODE=unsigned" >> "$GITHUB_ENV"
+            echo "::warning::Mac signing/notarization secrets missing. Building unsigned macOS artifact for testing."
+          fi
         env:
           CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}

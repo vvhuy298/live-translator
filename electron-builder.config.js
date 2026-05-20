@@ -78,6 +78,7 @@ export default {
       { target: "AppImage", arch: ["x64"] },
       { target: "deb", arch: ["x64"] },
     ],
+    maintainer: "vvhuy298 <vvhuy298@users.noreply.github.com>",
     category: "Audio;AudioVideo",
   },
 };

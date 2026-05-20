@@ -300,7 +300,7 @@ git tag v1.2.1
 git push origin v1.2.1
 ```
 
-The tag triggers release builds for macOS, Windows, and Linux. macOS public releases require these repository secrets:
+The tag triggers release builds for macOS, Windows, and Linux. If macOS signing secrets are missing, the workflow builds an unsigned macOS artifact for testing and shows a warning instead of failing. Signed/notarized public macOS releases require these repository secrets:
 
 | Secret | Purpose |
 |--------|---------|

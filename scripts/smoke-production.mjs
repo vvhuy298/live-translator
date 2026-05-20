@@ -19,6 +19,18 @@ function check(name, ok, details = undefined) {
   return { name, ok: Boolean(ok), ...(details ? { details } : {}) };
 }
 
+async function removeTempDir(dir) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+      return;
+    } catch (err) {
+      if (!["EBUSY", "EPERM", "ENOTEMPTY"].includes(err.code) || attempt === 4) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));
+    }
+  }
+}
+
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "live-translator-smoke-"));
 
 Object.assign(process.env, {
@@ -34,10 +46,11 @@ Object.assign(process.env, {
 
 const results = [];
 let stopServer;
+let historyModule;
 
 try {
   const serverModule = await import("../src/server.js");
-  const history = await import("../src/storage/history.js");
+  historyModule = await import("../src/storage/history.js");
   const realtimeTranslate = await import("../src/openai/realtime-translate-session.js");
   stopServer = serverModule.stopServer;
 
@@ -79,7 +92,7 @@ try {
   ));
 
   for (let i = 0; i < 250; i += 1) {
-    history.createSession("system", "vi", "smoke");
+    historyModule.createSession("system", "vi", "smoke");
   }
 
   const sessions = await fetch(`${baseUrl}/api/sessions?limit=999999&offset=-50`).then((res) => res.json());
@@ -99,7 +112,8 @@ try {
   ));
 } finally {
   if (stopServer) await stopServer();
-  fs.rmSync(tempRoot, { recursive: true, force: true });
+  historyModule?.closeDb();
+  await removeTempDir(tempRoot);
 }
 
 const failed = results.filter((result) => !result.ok);
