@@ -48,7 +48,6 @@ jobs:
           path: |
             release/*.dmg
             release/*.zip
-            release/*.yml
           if-no-files-found: warn
 
   # Windows build
@@ -83,7 +82,6 @@ jobs:
           name: release-win
           path: |
             release/*.exe
-            release/*.yml
           if-no-files-found: warn
 
   # Linux build
@@ -116,7 +114,6 @@ jobs:
           path: |
             release/*.AppImage
             release/*.deb
-            release/*.yml
           if-no-files-found: warn
 
   # Create GitHub Release
@@ -146,6 +143,5 @@ jobs:
             artifacts/*.exe
             artifacts/*.AppImage
             artifacts/*.deb
-            artifacts/*.yml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
