@@ -158,8 +158,12 @@ try {
     exported.ok
       && exported.headers.get("content-type")?.includes("text/markdown")
       && /attachment; filename="session-\d+\.md"/.test(exported.headers.get("content-disposition") || "")
+      && exportedText.includes("## Transcript")
+      && exportedText.includes("**Original (ja)**")
+      && exportedText.includes("**Translation (vi)**")
       && exportedText.includes("テスト")
-      && exportedText.includes("Kiểm tra"),
+      && exportedText.includes("Kiểm tra")
+      && exportedText.indexOf("テスト") < exportedText.indexOf("Kiểm tra"),
   ));
 
   const deleteRes = await fetch(`${baseUrl}/api/sessions/${firstId}`, { method: "DELETE" });

@@ -24,6 +24,7 @@
     "probe:openai": "node scripts/probe-openai-realtime.mjs",
     "smoke:production": "npm run native:node && node scripts/smoke-production.mjs",
     "smoke:electron:mac": "node scripts/smoke-electron-mac.mjs",
+    "smoke:ui-long-session": "node scripts/smoke-long-session-ui.mjs",
     "verify:source": "npm run audit:public && npm run build && npm run smoke:production && npm audit --audit-level=moderate",
     "verify:runtime": "npm run probe:openai",
     "verify:audio": "npm run check:system-audio -- 3",

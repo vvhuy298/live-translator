@@ -6,34 +6,38 @@ All notable changes to Live Translator are tracked here.
 
 ### Added
 
-- Public release documentation for `vvhuy298/live-translator`.
-- GitHub Actions release workflow for macOS, Windows, and Linux artifacts.
-- Public source audit and production verification scripts.
-- OpenAI Realtime Translate as the production default for Japanese to Vietnamese live subtitles.
-- Transparent app icon generation and Electron macOS package smoke checks.
-- Pattern E full-width interface with light and dark themes.
-- Overlay customization remains available from the reorganized settings screen.
+- New full-width desktop/web interface with light and dark themes.
+- Current app version is shown in the footer.
+- Reorganized settings for the OpenAI Realtime Translate workflow.
+- Overlay customization remains available from Settings.
+- Public documentation, release workflow, source audit, and production smoke checks.
+- 30-minute long-session UI smoke test that simulates incremental OpenAI-style partial text without calling OpenAI.
 
 ### Changed
 
-- Project branding standardized to Live Translator.
-- Runtime env values take precedence over matching persisted UI settings.
-- Production verification skips OS Screen Recording permission checks; `verify:audio` remains available as an explicit audio gate.
-- Settings are focused on the OpenAI Realtime Translate workflow.
+- Project branding, app name, bundle name, and icons are standardized to Live Translator.
+- OpenAI Realtime Translate is the default Japanese-to-Vietnamese subtitle engine.
+- Environment variables take priority over persisted UI settings.
 - Original transcript text is larger for easier reading.
+- macOS release builds are unsigned by design and verified by package smoke checks.
 
 ### Fixed
 
 - Markdown export now downloads reliably from the web UI.
 - Sidebar header controls no longer show duplicate close/menu icons.
 - Dev server port conflicts are reported cleanly.
-- Header now shows the current app version.
+- Footer now shows the current app version without adding a separate visual band.
 - Stop now opens the finalized session with the full transcript.
 - Pause now blocks buffered partial/final transcript output while paused.
+- Long live sessions keep the transcript pinned to the newest text while listening.
+- Overlay output now follows the main app order: original text, then translated text.
+- Markdown export now uses the same original-then-translation transcript structure.
+- OpenAI Realtime Translate now handles additional input transcription event shapes so original text is preserved more reliably in long sessions.
 
 ### Security
 
-- Local-only server defaults and Socket.IO origin checks.
-- Settings/API key masking in runtime smoke checks.
-- Public audit for stale names, secret-like values, unsafe runtime patterns, and generated artifacts.
-- Release workflow uploads app installers only; generated update metadata stays out of GitHub Releases.
+- Backend defaults to local-only access.
+- Socket.IO rejects non-local browser origins.
+- Settings API masks OpenAI API keys.
+- Public audit checks for stale branding, secret-like values, unsafe runtime patterns, and generated artifacts.
+- GitHub Releases upload only macOS DMG, Windows EXE, and Ubuntu DEB installers; generated update metadata stays out of release assets.

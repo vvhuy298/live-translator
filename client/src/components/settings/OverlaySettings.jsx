@@ -249,28 +249,28 @@ export default function OverlaySettings() {
             }}>
               {s.finalContent !== "off" && (
                 <div style={{ marginBottom: 6 }}>
-                  {showTranslated && (
-                    <div style={{ color: tColor, fontWeight: 500, fontSize: `${s.translatedFontSize}em` }}>
-                      Translated sample text
-                    </div>
-                  )}
                   {showOriginal && (
                     <div style={{ color: oColor, fontSize: `${s.originalFontSize}em` }}>
                       Original sample text
+                    </div>
+                  )}
+                  {showTranslated && (
+                    <div style={{ color: tColor, fontWeight: 500, fontSize: `${s.translatedFontSize}em` }}>
+                      Translated sample text
                     </div>
                   )}
                 </div>
               )}
               {s.partialContent !== "off" && (
                 <div style={{ opacity: 0.7 }}>
-                  {pTranslated && (
-                    <div style={{ color: tColor, fontWeight: 500, fontStyle: "italic", fontSize: `${s.translatedFontSize}em` }}>
-                      Partial translated...
-                    </div>
-                  )}
                   {pOriginal && (
                     <div style={{ color: oColor, fontStyle: "italic", fontSize: `${s.originalFontSize}em` }}>
                       Partial original...
+                    </div>
+                  )}
+                  {pTranslated && (
+                    <div style={{ color: tColor, fontWeight: 500, fontStyle: "italic", fontSize: `${s.translatedFontSize}em` }}>
+                      Partial translated...
                     </div>
                   )}
                 </div>

@@ -1,12 +1,12 @@
-import { useRef, useEffect, useLayoutEffect, useState, memo } from "react";
+import { useRef, useLayoutEffect, useState, memo } from "react";
 import { ArrowDown } from "lucide-react";
-import { useSession, useSocketActions } from "../../context/SocketContext";
+import { useSession } from "../../context/SocketContext";
 import { useI18n } from "../../i18n/I18nContext";
 import { getSpeakerIndex } from "../../utils/speakerColors";
 import Utterance from "./Utterance";
 
 export default function Transcript({ utterances, speakerColorMap, speakerAliases, partialResults }) {
-  const { selectedSessionId } = useSession();
+  const { selectedSessionId, isListening } = useSession();
   const { t } = useI18n();
   const ref = useRef(null);
   const isAtBottom = useRef(true);
@@ -22,14 +22,16 @@ export default function Transcript({ utterances, speakerColorMap, speakerAliases
     if (atBottom) setShowJumpBtn(false);
   }
 
-  useEffect(() => {
-    if (!ref.current) return;
-    if (isAtBottom.current) {
-      ref.current.scrollTop = ref.current.scrollHeight;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (isListening || isAtBottom.current) {
+      el.scrollTop = el.scrollHeight;
+      setShowJumpBtn(false);
     } else {
       setShowJumpBtn(true);
     }
-  }, [utterances.length]);
+  }, [utterances.length, partialResults, isListening]);
 
   function jumpToBottom() {
     if (!ref.current) return;
@@ -77,48 +79,14 @@ export default function Transcript({ utterances, speakerColorMap, speakerAliases
 }
 
 const PartialUtterance = memo(function PartialUtterance({ data, speakerColorMap }) {
-  const { socket } = useSocketActions();
   const { t } = useI18n();
   const idx = getSpeakerIndex(data.speaker, speakerColorMap);
   const speaker = data.speaker ? `${t("speaker")} ${idx + 1}` : t("speaker");
-  const blockRef = useRef(null);
-  const originalRef = useRef(null);
-  const translatedRef = useRef(null);
-  const sourceRef = useRef(data.source || "mic");
-
-  // Runs synchronously before browser paint — prevents 1-frame flash of empty text on mount
-  useLayoutEffect(() => {
-    const hasText = !!(data.originalText || data.translatedText);
-    if (blockRef.current) blockRef.current.style.display = hasText ? "" : "none";
-    if (originalRef.current) originalRef.current.textContent = data.originalText || "";
-    if (translatedRef.current) translatedRef.current.textContent = data.translatedText || "";
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    function onPartial(update) {
-      if ((update.source || "mic") !== sourceRef.current) return;
-      if (blockRef.current) blockRef.current.style.display = "";
-      if (originalRef.current) originalRef.current.textContent = update.originalText || "";
-      if (translatedRef.current) translatedRef.current.textContent = update.translatedText || "";
-    }
-
-    function onUtterance(update) {
-      if ((update.source || "mic") !== sourceRef.current) return;
-      if (blockRef.current) blockRef.current.style.display = "none";
-      if (originalRef.current) originalRef.current.textContent = "";
-      if (translatedRef.current) translatedRef.current.textContent = "";
-    }
-
-    socket.on("partial-result", onPartial);
-    socket.on("utterance", onUtterance);
-    return () => {
-      socket.off("partial-result", onPartial);
-      socket.off("utterance", onUtterance);
-    };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const hasText = !!(data.originalText || data.translatedText);
+  if (!hasText) return null;
 
   return (
-    <div ref={blockRef} className={`speaker-${idx} lt-utterance lt-utterance-partial opacity-85`}>
+    <div className={`speaker-${idx} lt-utterance lt-utterance-partial opacity-85`}>
       <div className="lt-utterance-meta">
         <span>{speaker}</span>
         {data.source && data.source !== "mic" && (
@@ -127,12 +95,13 @@ const PartialUtterance = memo(function PartialUtterance({ data, speakerColorMap 
           </span>
         )}
       </div>
-      <div ref={originalRef} className="lt-utterance-original" />
-      <div ref={translatedRef} className="lt-utterance-translation" />
+      <div className="lt-utterance-original">{data.originalText || ""}</div>
+      {data.translatedText && (
+        <div className="lt-utterance-translation">{data.translatedText}</div>
+      )}
     </div>
   );
 }, (prev, next) =>
-  prev.data.speaker === next.data.speaker &&
-  prev.data.source === next.data.source &&
+  prev.data === next.data &&
   prev.speakerColorMap === next.speakerColorMap
 );

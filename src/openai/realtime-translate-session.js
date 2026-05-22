@@ -153,6 +153,18 @@ export function createSession(options = {}) {
     scheduleSoftFinal();
   }
 
+  function finishOriginal(text) {
+    const original = (text || "").trim();
+    if (!original) return;
+    currentOriginal = original;
+    emit("partial", {
+      originalText: currentOriginal,
+      translatedText: currentTranslated,
+      speaker: null,
+    });
+    scheduleSoftFinal();
+  }
+
   function finishText(text) {
     if (text && text.trim()) currentTranslated = text;
     flushSoftFinal();
@@ -176,10 +188,24 @@ export function createSession(options = {}) {
         emitStatus("listening");
         return;
       case "session.output_transcript.delta":
+      case "response.output_audio_transcript.delta":
+      case "response.output_text.delta":
+      case "response.text.delta":
         appendDelta({ translated: event.delta || "" });
         return;
       case "session.input_transcript.delta":
+      case "conversation.item.input_audio_transcription.delta":
         appendDelta({ original: event.delta || "" });
+        return;
+      case "session.input_transcript.completed":
+      case "conversation.item.input_audio_transcription.completed":
+        finishOriginal(event.transcript || event.text || currentOriginal);
+        return;
+      case "session.output_transcript.done":
+      case "response.output_audio_transcript.done":
+      case "response.output_text.done":
+      case "response.text.done":
+        finishText(event.transcript || event.text || currentTranslated);
         return;
       case "error": {
         const message = event.error?.message || event.message || "OpenAI Realtime error";

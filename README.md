@@ -77,6 +77,7 @@ VITE_DEV_PORT=5173
 | `npm run verify:source` | Public audit, build, smoke test, npm audit |
 | `npm run verify:runtime` | OpenAI Realtime session probe |
 | `npm run smoke:electron:mac` | Build and inspect unsigned macOS `.app` |
+| `npm run smoke:ui-long-session` | Simulate a 30-minute meeting UI session without OpenAI |
 | `npm run clean:artifacts` | Remove generated build/release artifacts |
 
 ## Build
@@ -88,6 +89,14 @@ npm run electron:build:mac
 ```
 
 Build outputs are written to `release/`. Release artifacts are generated locally and should not be committed.
+
+GitHub Releases publish only installer artifacts:
+
+- macOS Intel `.dmg`
+- macOS Apple Silicon `.dmg`
+- Windows installer `.exe`
+- Windows portable `.exe`
+- Ubuntu `.deb`
 
 Unsigned macOS test launch:
 

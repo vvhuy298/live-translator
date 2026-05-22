@@ -9,39 +9,43 @@ export function exportSessionToMarkdown(sessionId) {
   const startTime = new Date(session.started_at + "Z");
   const endTime = session.ended_at ? new Date(session.ended_at + "Z") : null;
 
-  let md = `# Phiên dịch - ${formatDate(startTime)}\n\n`;
-  md += `**Nguồn âm thanh**: ${sourceLabel(session.audio_source)}  \n`;
-  md += `**Ngôn ngữ đích**: ${session.target_language}  \n`;
+  let md = `# ${session.title || "Live Translator Session"}\n\n`;
+  md += `| Field | Value |\n`;
+  md += `| --- | --- |\n`;
+  md += `| Started | ${formatDate(startTime)} |\n`;
+  md += `| Audio source | ${sourceLabel(session.audio_source)} |\n`;
+  md += `| Target language | ${session.target_language} |\n`;
 
   if (endTime) {
     const durationMs = endTime - startTime;
-    md += `**Thời lượng**: ${formatDuration(durationMs)}  \n`;
+    md += `| Duration | ${formatDuration(durationMs)} |\n`;
   }
 
   if (session.device_name) {
-    md += `**Thiết bị**: ${session.device_name}  \n`;
+    md += `| Device | ${session.device_name} |\n`;
   }
 
-  md += `\n---\n\n## Nội dung\n\n`;
+  md += `\n## Transcript\n\n`;
 
   const speakerIds = [...new Set(utterances.map(u => u.speaker).filter(Boolean))];
 
   for (const u of utterances) {
     const time = formatTime(new Date(u.timestamp + "Z"));
     const speaker = u.speaker ? (aliases[u.speaker] || `Speaker ${speakerIds.indexOf(u.speaker) + 1}`) : "Speaker";
-    const lang = u.original_language ? ` (${u.original_language})` : "";
+    const originalLang = u.original_language || "original";
+    const translationLang = u.translation_language || session.target_language || "translation";
 
-    md += `**[${time}] ${speaker}**${lang}:  \n`;
-    md += `${u.original_text}  \n`;
+    md += `### [${time}] ${speaker}\n\n`;
+    md += `**Original (${originalLang})**\n\n`;
+    md += `${u.original_text || ""}\n\n`;
 
     if (u.translated_text) {
-      md += `> *${u.translated_text}*  \n`;
+      md += `**Translation (${translationLang})**\n\n`;
+      md += `${u.translated_text}\n\n`;
     }
-
-    md += `\n`;
   }
 
-  md += `---\n\n*Xuất lúc ${formatDate(new Date())}*\n`;
+  md += `---\n\n_Exported at ${formatDate(new Date())}_\n`;
 
   return { markdown: md, session };
 }

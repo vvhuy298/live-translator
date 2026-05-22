@@ -1,9 +1,3 @@
-const releaseRepo = process.env.APP_UPDATE_REPO || process.env.GITHUB_REPOSITORY || "";
-const [releaseOwner, releaseName] = releaseRepo.split("/");
-const validRepoPart = /^[A-Za-z0-9_.-]+$/;
-const publish = releaseOwner && releaseName && validRepoPart.test(releaseOwner) && validRepoPart.test(releaseName)
-  ? { publish: { provider: "github", owner: releaseOwner, repo: releaseName } }
-  : {};
 const macSigning = {
   identity: null,
   hardenedRuntime: false,
@@ -41,9 +35,10 @@ export default {
   asarUnpack: ["**/better-sqlite3/**", "src/local/*.py"],
 
   icon: "icon",
-  ...publish,
   mac: {
-    target: ["dmg", "zip"],
+    target: [
+      { target: "dmg", arch: ["x64", "arm64"] },
+    ],
     category: "public.app-category.productivity",
     ...macSigning,
     extraResources: [
@@ -73,7 +68,6 @@ export default {
   },
   linux: {
     target: [
-      { target: "AppImage", arch: ["x64"] },
       { target: "deb", arch: ["x64"] },
     ],
     maintainer: "vvhuy298 <vvhuy298@users.noreply.github.com>",

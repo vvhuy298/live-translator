@@ -207,14 +207,14 @@ function OverlayApp() {
           const original = u.originalText || u.original_text;
           return (
             <div key={i} style={{ marginBottom: 6, lineHeight: 1.5 }}>
-              {finalTranslated && translation && (
-                <div style={{ fontWeight: 500, color: translatedColor, fontSize: `${s.translatedFontSize}em` }}>
-                  {translation}
-                </div>
-              )}
               {finalOriginal && original && (
                 <div style={{ fontSize: `${s.originalFontSize}em`, color: originalColor }}>
                   {original}
+                </div>
+              )}
+              {finalTranslated && translation && (
+                <div style={{ fontWeight: 500, color: translatedColor, fontSize: `${s.translatedFontSize}em` }}>
+                  {translation}
                 </div>
               )}
             </div>
@@ -225,14 +225,14 @@ function OverlayApp() {
             key={source}
             style={{ marginBottom: 6, lineHeight: 1.5, opacity: 0.7 }}
           >
-            {partialTranslated && data.translatedText && (
-              <div style={{ fontWeight: 500, fontStyle: "italic", color: translatedColor, fontSize: `${s.translatedFontSize}em` }}>
-                {data.translatedText}
-              </div>
-            )}
             {partialOriginal && data.originalText && (
               <div style={{ fontSize: `${s.originalFontSize}em`, color: originalColor, fontStyle: "italic" }}>
                 {data.originalText}
+              </div>
+            )}
+            {partialTranslated && data.translatedText && (
+              <div style={{ fontWeight: 500, fontStyle: "italic", color: translatedColor, fontSize: `${s.translatedFontSize}em` }}>
+                {data.translatedText}
               </div>
             )}
           </div>
