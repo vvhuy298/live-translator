@@ -12,6 +12,15 @@ const DEFAULT_TARGET_LANGUAGE = "vi";
 const MAX_WS_BUFFER_BYTES = 512 * 1024;
 const MAX_QUEUE_MS = 2000;
 const SOFT_FINAL_MS = 1200;
+// Grace waited at a sentence boundary for the (slower) Whisper original transcript to catch up before
+// flushing, so the emitted utterance keeps its Japanese line. Whisper lags the translation stream; env-tunable.
+const ORIGINAL_GRACE_MS = envInt("OPENAI_TRANSLATE_ORIGINAL_GRACE_MS", 1500);
+// Minimum translated length before a punctuation mark is treated as a real sentence boundary. Below this,
+// short exclamations ("Ừ.", "Ửm.") keep accumulating instead of each becoming its own line. Env-tunable;
+// set to 0 to cut at every punctuation mark. The soft-final idle timer is always the safety flush.
+const MIN_COMMIT_CHARS = envInt("OPENAI_TRANSLATE_MIN_COMMIT_CHARS", 16);
+// Vietnamese/Japanese sentence-final punctuation (optionally followed by closing quotes/brackets).
+const SENTENCE_END_RE = /[。．.！？!?…]["'”’）」』]*\s*$/;
 const HEARTBEAT_MS = 15000;
 const STALE_CONNECTION_MS = 45000;
 
@@ -69,6 +78,8 @@ export function createSession(options = {}) {
     maxWsBufferBytes: Number(options.maxWsBufferBytes) || MAX_WS_BUFFER_BYTES,
   };
 
+  const createSocket = options.createSocket || ((url, wsOptions) => new WebSocket(url, wsOptions));
+
   let ws = null;
   let stopped = false;
   let connected = false;
@@ -83,6 +94,7 @@ export function createSession(options = {}) {
   let rawEventsLogged = 0;
   let currentOriginal = "";
   let currentTranslated = "";
+  let pendingCommit = false; // at a sentence boundary, waiting up to ORIGINAL_GRACE_MS for the Japanese original
   let firstDeltaAt = null;
   let droppedChunks = 0;
   const queue = [];
@@ -108,8 +120,28 @@ export function createSession(options = {}) {
   function resetCurrent() {
     currentOriginal = "";
     currentTranslated = "";
+    pendingCommit = false;
     firstDeltaAt = null;
     clearSoftFinal();
+  }
+
+  // Reached a sentence boundary (Vietnamese punctuation or a translation .done). Commit the {original,
+  // translated} pair. If Whisper's original transcript has not caught up yet, wait a short grace so the
+  // utterance keeps its Japanese line; if the grace lapses, flush best-effort (clean Vietnamese, empty JA).
+  function commitBoundary() {
+    // Too short to be its own line yet → keep accumulating so short back-channel phrases don't each
+    // become a separate utterance. The soft-final idle timer still flushes when speech actually pauses.
+    if (currentTranslated.trim().length < MIN_COMMIT_CHARS) {
+      scheduleSoftFinal();
+      return;
+    }
+    if (currentOriginal.trim()) {
+      flushSoftFinal();
+      return;
+    }
+    pendingCommit = true;
+    clearSoftFinal();
+    softFinalTimer = setTimeout(flushSoftFinal, ORIGINAL_GRACE_MS);
   }
 
   function flushSoftFinal() {
@@ -141,6 +173,13 @@ export function createSession(options = {}) {
   }
 
   function appendDelta({ original = "", translated = "" }) {
+    // A new translated delta while we are still waiting for the previous sentence's original means the
+    // next sentence has begun — commit the previous one now (best-effort) before starting the new one,
+    // so two sentences never merge into one utterance.
+    if (pendingCommit && translated) {
+      pendingCommit = false;
+      flushSoftFinal();
+    }
     if (original) currentOriginal += original;
     if (translated) currentTranslated += translated;
     if (!firstDeltaAt) firstDeltaAt = Date.now();
@@ -150,6 +189,18 @@ export function createSession(options = {}) {
       translatedText: currentTranslated,
       speaker: null,
     });
+
+    // The Japanese original we were waiting for has now arrived → commit the full pair.
+    if (pendingCommit && currentOriginal.trim()) {
+      pendingCommit = false;
+      flushSoftFinal();
+      return;
+    }
+    // Sentence-final punctuation in the translation → sentence boundary.
+    if (translated && SENTENCE_END_RE.test(currentTranslated)) {
+      commitBoundary();
+      return;
+    }
     scheduleSoftFinal();
   }
 
@@ -162,12 +213,19 @@ export function createSession(options = {}) {
       translatedText: currentTranslated,
       speaker: null,
     });
+    // The original we were waiting for at a sentence boundary has arrived → commit the full pair.
+    if (pendingCommit) {
+      pendingCommit = false;
+      flushSoftFinal();
+      return;
+    }
     scheduleSoftFinal();
   }
 
   function finishText(text) {
     if (text && text.trim()) currentTranslated = text;
-    flushSoftFinal();
+    // A translation .done is a firm sentence boundary from the API.
+    commitBoundary();
   }
 
   function handleEvent(event) {
@@ -310,7 +368,7 @@ export function createSession(options = {}) {
     emitStatus(reconnectAttempt ? "reconnectingOpenAI" : "connectingOpenAI", reconnectAttempt ? "paused" : "");
     return new Promise((resolve, reject) => {
       const url = `wss://api.openai.com/v1/realtime/translations?model=${encodeURIComponent(config.model)}`;
-      const socket = new WebSocket(url, {
+      const socket = createSocket(url, {
         headers: {
           Authorization: `Bearer ${config.apiKey}`,
         },
