@@ -13,6 +13,7 @@
     "url": "https://github.com/vvhuy298/live-translator/issues"
   },
   "scripts": {
+    "test": "node --test test/*.test.js",
     "dev": "npm run native:node && npx concurrently \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "NODE_ENV=development node --watch src/server.js",
     "dev:client": "vite --config client/vite.config.js",
@@ -25,7 +26,7 @@
     "smoke:production": "npm run native:node && node scripts/smoke-production.mjs",
     "smoke:electron:mac": "node scripts/smoke-electron-mac.mjs",
     "smoke:ui-long-session": "node scripts/smoke-long-session-ui.mjs",
-    "verify:source": "npm run audit:public && npm run build && npm run smoke:production && npm audit --audit-level=moderate",
+    "verify:source": "npm run audit:public && npm test && npm run build && npm run smoke:production && npm audit --audit-level=moderate",
     "verify:runtime": "npm run probe:openai",
     "verify:audio": "npm run check:system-audio -- 3",
     "verify:running-app": "npm run doctor:runtime",

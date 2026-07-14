@@ -43,3 +43,6 @@ scripts/bench-openai-latency.mjs
 
 .DS_Store
 .gitnexus
+/.agents
+/claude-logs
+/codex-logs
