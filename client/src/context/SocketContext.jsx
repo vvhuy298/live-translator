@@ -43,6 +43,8 @@ const initialState = {
   toasts: [],
   utterances: [],
   partialResults: {},
+  japaneseLines: [],
+  japanesePartials: {},
   speakerColorMap: new Map(),
   listeningSince: null,
   pausedElapsed: 0,
@@ -94,6 +96,8 @@ function reducer(state, action) {
           statusClass,
           listeningSince,
           pausedElapsed,
+          japaneseLines: [],
+          japanesePartials: {},
         };
       } else if (!state.isListening) {
         // Just started — keep utterances if resuming a selected session
@@ -110,6 +114,8 @@ function reducer(state, action) {
           statusParams,
           statusClass,
           partialResults: {},
+          japaneseLines: [],
+          japanesePartials: {},
           utterances: isResume ? state.utterances : [],
           speakerColorMap: isResume ? state.speakerColorMap : new Map(),
           listeningSince: Date.now(),
@@ -166,6 +172,26 @@ function reducer(state, action) {
         },
       };
     }
+    case "TRANSCRIPT_LINE": {
+      const d = action.payload;
+      const source = d.source || "mic";
+      if (d.final) {
+        const nextPartials = { ...state.japanesePartials };
+        delete nextPartials[source];
+        return {
+          ...state,
+          japaneseLines: [...state.japaneseLines, { ...d, source }].slice(-200),
+          japanesePartials: nextPartials,
+        };
+      }
+      return {
+        ...state,
+        japanesePartials: {
+          ...state.japanesePartials,
+          [source]: { ...d, source },
+        },
+      };
+    }
     case "ERROR": {
       const err = action.payload;
       const id = Date.now() + Math.random();
@@ -192,6 +218,8 @@ function reducer(state, action) {
         statusClass: "error",
         listeningSince: null,
         pausedElapsed: 0,
+        japaneseLines: [],
+        japanesePartials: {},
       };
     case "TOAST": {
       const id = Date.now() + Math.random();
@@ -205,7 +233,7 @@ function reducer(state, action) {
     case "SET_PENDING":
       return { ...state, pendingAction: true };
     case "CLEAR_TRANSCRIPT":
-      return { ...state, utterances: [], partialResults: {}, speakerColorMap: new Map(), nextUtteranceId: 1 };
+      return { ...state, utterances: [], partialResults: {}, japaneseLines: [], japanesePartials: {}, speakerColorMap: new Map(), nextUtteranceId: 1 };
     case "SELECT_SESSION": {
       const { sessionId, sessionData, utterances } = action.payload;
       const newMap = new Map();
@@ -221,6 +249,8 @@ function reducer(state, action) {
         selectedSessionData: sessionData,
         utterances: taggedUtterances,
         partialResults: {},
+        japaneseLines: [],
+        japanesePartials: {},
         speakerColorMap: newMap,
         nextUtteranceId: nextId,
       };
@@ -232,6 +262,8 @@ function reducer(state, action) {
         selectedSessionData: null,
         utterances: [],
         partialResults: {},
+        japaneseLines: [],
+        japanesePartials: {},
         speakerColorMap: new Map(),
         nextUtteranceId: 1,
       };
@@ -291,8 +323,10 @@ export function SocketProvider({ children }) {
   const transcript = useMemo(() => ({
     utterances: state.utterances,
     partialResults: state.partialResults,
+    japaneseLines: state.japaneseLines,
+    japanesePartials: state.japanesePartials,
     speakerColorMap: state.speakerColorMap,
-  }), [state.utterances, state.partialResults, state.speakerColorMap]);
+  }), [state.utterances, state.partialResults, state.japaneseLines, state.japanesePartials, state.speakerColorMap]);
 
   const ui = useMemo(() => ({
     statusKey: state.statusKey,
@@ -324,6 +358,9 @@ export function SocketProvider({ children }) {
     socket.on("partial-result", (data) => {
       dispatch({ type: "PARTIAL", payload: data });
       if (fwdOverlay) fwdOverlay({ type: "partial", payload: data });
+    });
+    socket.on("transcript-line", (data) => {
+      dispatch({ type: "TRANSCRIPT_LINE", payload: data });
     });
     socket.on("session-ended", (data) => {
       dispatch({ type: "STATUS", payload: { listening: false, sessionId: data?.sessionId } });

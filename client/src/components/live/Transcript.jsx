@@ -82,7 +82,7 @@ const PartialUtterance = memo(function PartialUtterance({ data, speakerColorMap 
   const { t } = useI18n();
   const idx = getSpeakerIndex(data.speaker, speakerColorMap);
   const speaker = data.speaker ? `${t("speaker")} ${idx + 1}` : t("speaker");
-  const hasText = !!(data.originalText || data.translatedText);
+  const hasText = !!data.translatedText;
   if (!hasText) return null;
 
   return (
@@ -95,7 +95,6 @@ const PartialUtterance = memo(function PartialUtterance({ data, speakerColorMap 
           </span>
         )}
       </div>
-      <div className="lt-utterance-original">{data.originalText || ""}</div>
       {data.translatedText && (
         <div className="lt-utterance-translation">{data.translatedText}</div>
       )}

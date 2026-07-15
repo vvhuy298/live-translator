@@ -9,7 +9,6 @@ function Utterance({ data, speakerColorMap, speakerName }) {
   const time = new Date(data.timestamp).toLocaleTimeString("en-US");
   const lang = data.originalLanguage || data.original_language;
   const source = data.source;
-  const original = data.originalText || data.original_text;
   const translation = data.translatedText || data.translated_text;
 
   return (
@@ -28,7 +27,6 @@ function Utterance({ data, speakerColorMap, speakerName }) {
         )}
         <span className="ml-auto tabular-nums">{time}</span>
       </div>
-      <div className="lt-utterance-original">{original}</div>
       {translation && (
         <div className="lt-utterance-translation">
           {translation}

@@ -1,6 +1,6 @@
 {
   "name": "live-translator",
-  "version": "1.1.3",
+  "version": "1.1.5",
   "description": "Live OpenAI subtitle translator for system audio",
   "type": "module",
   "main": "electron/main.js",

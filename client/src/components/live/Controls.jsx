@@ -11,6 +11,12 @@ const btnAction = "lt-icon-btn";
 const sCls = "lt-select";
 const arrowCls = "flex items-center justify-center text-(--lt-text-faint)";
 
+// Chờ đủ lâu để stop() (bao gồm graceful session.close handshake, budget nội bộ tối đa
+// SESSION_CLOSE_GRACE_MS+700=1500ms phía server) hoàn tất TRƯỚC khi mở kết nối mới — tránh 2 kết
+// nối OpenAI song song. 2000ms = 1500ms budget nội bộ + margin cho round-trip socket/xử lý server.
+// Xem src/openai/realtime-translate-session.js SESSION_CLOSE_GRACE_MS.
+const NEW_MEETING_RESTART_DELAY_MS = 2000;
+
 const LangRow = memo(function LangRow({ sourceVal, onSource, targetVal, onTarget, disabled }) {
   return (
     <>
@@ -113,7 +119,7 @@ export default function Controls() {
     dispatch({ type: "SET_PENDING" });
     socket.emit("stop-listening");
     dispatch({ type: "CLEAR_TRANSCRIPT" });
-    setTimeout(() => socket.emit("start-listening"), 200);
+    setTimeout(() => socket.emit("start-listening"), NEW_MEETING_RESTART_DELAY_MS);
   }, [pendingAction, dispatch, socket]);
 
   const loadingCls = pendingAction ? " btn-loading" : "";

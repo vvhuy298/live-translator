@@ -48,6 +48,7 @@ export const en = {
   // Transcript
   pressResume: 'Press "Resume" to continue this session',
   pressStart: 'Press "Start" to listen and translate audio',
+  japaneseTranscript: "Japanese transcript",
   newMessages: "New messages",
 
   // Session info
@@ -290,6 +291,7 @@ export const vi = {
   // Transcript
   pressResume: 'Nh\u1EA5n "Ti\u1EBFp t\u1EE5c" \u0111\u1EC3 ti\u1EBFp t\u1EE5c phi\u00EAn n\u00E0y',
   pressStart: 'Nh\u1EA5n "B\u1EAFt \u0111\u1EA7u" \u0111\u1EC3 nghe v\u00E0 d\u1ECBch \u00E2m thanh',
+  japaneseTranscript: "Transcript ti\u1EBFng Nh\u1EADt",
   newMessages: "Tin mới",
 
   // Session info
