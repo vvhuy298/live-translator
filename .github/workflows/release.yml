@@ -23,9 +23,13 @@ jobs:
           - name: Intel
             os: macos-15-intel
             arch: x64
+            suffix: intel
+            app_dir: mac
           - name: Apple Silicon
             os: macos-15
             arch: arm64
+            suffix: silicon
+            app_dir: mac-arm64
     steps:
       - uses: actions/checkout@v4
 
@@ -46,10 +50,21 @@ jobs:
       - name: Rebuild native modules for Electron
         run: npm run native:electron
 
-      - name: Build and package unsigned
+      - name: Build and package ad-hoc signed
         run: npm run icons && npm run build && npx electron-builder --config electron-builder.config.js --mac dmg --${{ matrix.arch }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Verify macOS app signature
+        run: codesign --verify --deep --strict --verbose=4 "release/${{ matrix.app_dir }}/Live Translator.app"
+
+      - name: Rename macOS installer
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          dmgs=(release/*.dmg)
+          test "${#dmgs[@]}" -eq 1
+          mv "${dmgs[0]}" "release/Live.Translator-${version}-${{ matrix.suffix }}.dmg"
 
       - name: Remove updater metadata
         run: rm -f release/latest*.yml release/builder-debug.yml release/*.blockmap
@@ -57,7 +72,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: release-mac-${{ matrix.arch }}
+          name: release-mac-${{ matrix.suffix }}
           path: |
             release/*.dmg
           if-no-files-found: warn
@@ -147,11 +162,21 @@ jobs:
       - name: List release files
         run: find artifacts -type f | sort
 
+      - name: Remove existing macOS release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          asset_ids=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" --jq '.assets[] | select(.name | endswith(".dmg")) | .id' 2>/dev/null || true)
+          for asset_id in $asset_ids; do
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}"
+          done
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           draft: false
           generate_release_notes: true
+          overwrite_files: true
           files: |
             artifacts/*.dmg
             artifacts/*.exe

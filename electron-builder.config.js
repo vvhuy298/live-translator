@@ -1,5 +1,5 @@
 const macSigning = {
-  identity: null,
+  identity: "-",
   hardenedRuntime: false,
 };
 
