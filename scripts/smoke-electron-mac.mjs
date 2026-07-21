@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import { execFileSync } from "child_process";
+import { execFileSync, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -26,16 +26,12 @@ function output(command, args) {
   return execFileSync(command, args, { cwd: ROOT, encoding: "utf8" }).trim();
 }
 
-function outputAny(command, args) {
-  try {
-    return execFileSync(command, args, {
-      cwd: ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
-  } catch (err) {
-    return `${err.stdout || ""}${err.stderr || ""}`.trim();
-  }
+function outputCombined(command, args) {
+  const result = spawnSync(command, args, { cwd: ROOT, encoding: "utf8" });
+  if (result.error) throw result.error;
+  const combined = `${result.stdout || ""}${result.stderr || ""}`.trim();
+  if (result.status !== 0) throw new Error(`${command} failed:\n${combined}`);
+  return combined;
 }
 
 function requirePath(file, label) {
@@ -75,22 +71,6 @@ function findStaleNames(root, maxDepth = 4) {
   return matches;
 }
 
-function findCodeSignatureDirs(root, maxDepth = 8) {
-  const matches = [];
-  function walk(dir, depth) {
-    if (depth > maxDepth) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const fullPath = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name === "_CodeSignature") matches.push(path.relative(ROOT, fullPath));
-        else walk(fullPath, depth + 1);
-      }
-    }
-  }
-  walk(root, 0);
-  return matches;
-}
-
 try {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
 
@@ -123,14 +103,10 @@ try {
   const staleNames = findStaleNames(OUT_DIR);
   if (staleNames.length > 0) throw new Error(`Stale app name found in package:\n${staleNames.join("\n")}`);
 
-  const codeSignatureDirs = findCodeSignatureDirs(APP_DIR);
-  if (codeSignatureDirs.length > 0) {
-    throw new Error(`Unexpected macOS code signature resources found:\n${codeSignatureDirs.join("\n")}`);
-  }
-  const codeSignInfo = outputAny("codesign", ["-dv", "--verbose=4", APP_DIR]);
-  if (/TeamIdentifier=(?!not set)/.test(codeSignInfo)) {
-    throw new Error(`Unexpected signed TeamIdentifier:\n${codeSignInfo}`);
-  }
+  run("codesign", ["--verify", "--deep", "--strict", "--verbose=4", APP_DIR]);
+  const codeSignInfo = outputCombined("codesign", ["-dv", "--verbose=4", APP_DIR]);
+  if (!codeSignInfo.includes("Signature=adhoc")) throw new Error(`Expected ad-hoc signature:\n${codeSignInfo}`);
+  if (!codeSignInfo.includes("TeamIdentifier=not set")) throw new Error(`Unexpected TeamIdentifier:\n${codeSignInfo}`);
 
   console.log("PASS Electron mac package smoke");
   console.log("app.asar=true");
@@ -139,7 +115,8 @@ try {
   console.log(`bundleName=${name}`);
   console.log(`bundleId=${bundleId}`);
   console.log("iconHashMatch=true");
-  console.log("codeSignatureResources=false");
+  console.log("codeSignatureValid=true");
+  console.log("signature=adhoc");
   console.log("teamIdentifier=not-set");
 } finally {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });

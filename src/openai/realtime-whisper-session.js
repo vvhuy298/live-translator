@@ -77,12 +77,15 @@ export function createSession(options = {}) {
     context: config.context,
   };
 
+  const createSocket = options.createSocket || ((url, wsOptions) => new WebSocket(url, wsOptions));
+
   let ws = null;
   let stopped = false;
   let connected = false;
   let fatal = false;
   let reconnectAttempt = 0;
   let reconnectTimer = null;
+  let paused = false;
   let heartbeatTimer = null;
   let lastServerEventAt = 0;
   let lastAudioSentAt = 0;
@@ -145,10 +148,10 @@ export function createSession(options = {}) {
         droppedChunks,
       },
     });
-    resetCurrent();
   }
 
   function handleEvent(event) {
+    if (stopped) return;
     lastServerEventAt = Date.now();
     if (rawEventsLogged < 30) {
       rawEventsLogged++;
@@ -168,10 +171,16 @@ export function createSession(options = {}) {
         return;
 
       case "conversation.item.input_audio_transcription.completed":
-        // Use the confirmed final transcript from the completed event
-        finalizeUtterance(event.transcript || currentOriginal).catch((err) => {
-          log.warn("finalizeUtterance error", { error: err.message });
-        });
+        // Use the confirmed final transcript from the completed event, but reset the buffer
+        // synchronously before the async translation so any new delta accumulates into the next
+        // utterance instead of being lost or merged into the finalizing one.
+        {
+          const transcript = event.transcript || currentOriginal;
+          resetCurrent();
+          finalizeUtterance(transcript).catch((err) => {
+            log.warn("finalizeUtterance error", { error: err.message });
+          });
+        }
         return;
 
       case "error": {
@@ -257,7 +266,7 @@ export function createSession(options = {}) {
   }
 
   function scheduleReconnect() {
-    if (stopped || fatal) return;
+    if (stopped || fatal || paused) return;
     connected = false;
     queuedBytes = 0;
     queue.length = 0;
@@ -282,7 +291,7 @@ export function createSession(options = {}) {
     emitStatus(reconnectAttempt ? "reconnectingOpenAI" : "connectingOpenAI", reconnectAttempt ? "paused" : "");
     return new Promise((resolve, reject) => {
       const url = `wss://api.openai.com/v1/realtime?model=${encodeURIComponent(config.model)}`;
-      const socket = new WebSocket(url, {
+      const socket = createSocket(url, {
         headers: {
           Authorization: `Bearer ${config.apiKey}`,
         },
@@ -377,6 +386,27 @@ export function createSession(options = {}) {
           ws.once("close", resolve);
           try { ws.close(1000, "client stop"); } catch { resolve(); }
           setTimeout(resolve, 1000);
+        });
+      }
+    },
+
+    pause() {
+      paused = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    },
+
+    resume() {
+      paused = false;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+      // TODO(P2): nếu resume() bị gọi 2 lần liên tiếp (double-fire UI, hoặc trùng lúc reconnect tự
+      // nhiên), có thể double-connect y hệt bug đã vá ở realtime-translate-session.js. Mirror
+      // `connecting` guard pattern từ đó nếu quan sát thấy double-connect thật ở engine này.
+      if (!stopped && !fatal && !connected) {
+        connectWebSocket().catch((err) => {
+          emit("error", err);
+          scheduleReconnect();
         });
       }
     },

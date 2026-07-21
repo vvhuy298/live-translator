@@ -7,6 +7,7 @@ import { SOURCE_LABELS_FULL, LANG_LABELS_FULL } from "../../utils/constants";
 import { PromptDialog } from "../Modal";
 import SpeakerList from "../history/SpeakerList";
 import Controls from "./Controls";
+import JapanesePanel from "./JapanesePanel";
 import Transcript from "./Transcript";
 
 const lbl = "lt-control-label";
@@ -15,7 +16,7 @@ const val = "text-xs text-(--lt-text-muted)";
 export default function LiveTab() {
   const { dispatch } = useSocketActions();
   const { selectedSessionData, selectedSessionId, isListening } = useSession();
-  const { utterances, speakerColorMap, partialResults } = useTranscript();
+  const { utterances, speakerColorMap, partialResults, japaneseLines, japanesePartials } = useTranscript();
   const { t } = useI18n();
   const [speakerModal, setSpeakerModal] = useState(null);
 
@@ -85,7 +86,12 @@ export default function LiveTab() {
           )}
         </div>
       )}
-      <Transcript utterances={utterances} speakerColorMap={speakerColorMap} speakerAliases={selectedSessionData?.speakerAliases} partialResults={partialResults} />
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <Transcript utterances={utterances} speakerColorMap={speakerColorMap} speakerAliases={selectedSessionData?.speakerAliases} partialResults={partialResults} />
+        <div className="min-h-64 md:min-h-0 md:w-80 lg:w-96">
+          <JapanesePanel japaneseLines={japaneseLines} japanesePartials={japanesePartials} />
+        </div>
+      </div>
 
       <PromptDialog
         open={!!speakerModal}

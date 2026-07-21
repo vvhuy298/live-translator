@@ -510,6 +510,37 @@ io.on("connection", (socket) => {
           partialTimer = null;
         });
 
+        let pendingOriginal = null;
+        let originalTimer = null;
+        stt.onOriginal?.((original) => {
+          if (!acceptsOutput()) return;
+          const line = {
+            source,
+            ...prefixSpeaker(original),
+            timestamp: original.timestamp || new Date().toISOString(),
+          };
+          if (line.final) {
+            clearTimeout(originalTimer);
+            pendingOriginal = null;
+            originalTimer = null;
+            socket.emit("transcript-line", line);
+            return;
+          }
+          pendingOriginal = line;
+          if (!originalTimer) {
+            originalTimer = setTimeout(() => {
+              if (pendingOriginal && acceptsOutput()) socket.emit("transcript-line", pendingOriginal);
+              pendingOriginal = null;
+              originalTimer = null;
+            }, 100);
+          }
+        });
+        state.partialTimers.push(() => {
+          clearTimeout(originalTimer);
+          pendingOriginal = null;
+          originalTimer = null;
+        });
+
         stt.onUtterance((utterance) => {
           if (!acceptsOutput()) return;
           const prefixed = prefixSpeaker(utterance);
@@ -580,6 +611,9 @@ io.on("connection", (socket) => {
     for (const capture of state.captures) {
       capture.pause();
     }
+    for (const stt of state.sttSessions) {
+      stt.pause?.();
+    }
     socket.emit("status", { listening: true, paused: true, sessionId: state.dbSessionId, audioSource: state.audioSource });
     log.info("Paused", { socketId: socket.id });
   });
@@ -590,6 +624,9 @@ io.on("connection", (socket) => {
 
     for (const capture of state.captures) {
       capture.resume();
+    }
+    for (const stt of state.sttSessions) {
+      stt.resume?.();
     }
     state.paused = false;
     socket.emit("status", { listening: true, paused: false, sessionId: state.dbSessionId, audioSource: state.audioSource });
